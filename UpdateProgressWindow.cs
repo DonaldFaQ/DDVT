@@ -13,7 +13,6 @@ internal sealed class UpdateProgressWindow : Window, IProgress<UpdateProgress>
     private readonly TextBlock _percent;
     private readonly ProgressBar _bar;
     private bool _allowClose;
-    private bool _installing;
 
     internal UpdateProgressWindow(Window owner, string tool)
     {
@@ -58,8 +57,21 @@ internal sealed class UpdateProgressWindow : Window, IProgress<UpdateProgress>
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Report(value)); return; }
         if (_allowClose) return;
-        if (value.Installing) _installing = true;
-        if (_installing)
+        if (value.Building)
+        {
+            _message.Text = T("Compiling static MP4Box executable …");
+            _bar.IsIndeterminate = value.Total is null or <= 0;
+            if (value.Total is > 0)
+            {
+                double percent = Math.Clamp(100.0 * value.Received / value.Total.Value, 0, 100);
+                _bar.Value = percent;
+                _percent.Text = $"{percent:F0} %";
+            }
+            else _percent.Text = "";
+            _amount.Text = "";
+            return;
+        }
+        if (value.Installing && !value.Extracting)
         {
             _message.Text = T("Extracting and installing files …");
             _bar.IsIndeterminate = true;
@@ -67,6 +79,7 @@ internal sealed class UpdateProgressWindow : Window, IProgress<UpdateProgress>
             _amount.Text = T("Installation in progress …");
             return;
         }
+        _message.Text = value.Extracting ? T("Extracting files …") : T("Downloading the new version …");
         if (value.Total is > 0)
         {
             double percent = Math.Clamp(100.0 * value.Received / value.Total.Value, 0, 100);
@@ -78,7 +91,7 @@ internal sealed class UpdateProgressWindow : Window, IProgress<UpdateProgress>
         else
         {
             _bar.IsIndeterminate = true;
-            _amount.Text = T("Downloading …");
+            _amount.Text = value.Extracting ? T("Extracting files …") : T("Downloading …");
         }
     }
 

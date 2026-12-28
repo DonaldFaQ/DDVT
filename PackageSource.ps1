@@ -24,7 +24,7 @@ try {
             Copy-Item -LiteralPath $sourceDirectory -Destination $packageRoot -Recurse
         }
     }
-    Get-ChildItem -LiteralPath $sourceRoot -File -Force | Where-Object { $_.Extension -in '.cs','.xaml','.csproj','.ps1','.cmd','.ico','.manifest' -or $_.Name -in 'README.md','.gitignore' } |
+    Get-ChildItem -LiteralPath $sourceRoot -File -Force | Where-Object { $_.Extension -in '.cs','.xaml','.csproj','.ps1','.cmd','.ico','.manifest' -or $_.Name -in 'README.md','CHANGELOG.md','DOWNLOAD.md','.gitignore' } |
         ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $packageRoot }
 
     $toolFolder = Join-Path $packageRoot 'tools'

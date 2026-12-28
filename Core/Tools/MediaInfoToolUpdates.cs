@@ -49,7 +49,7 @@ internal static class MediaInfoToolUpdates
         });
         progress?.Report(new(true));
         string extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, temp.DirectoryPath,
-            Path.Combine(temp.DirectoryPath, "extracted"), token);
+            Path.Combine(temp.DirectoryPath, "extracted"), token, progress: progress);
         string[] candidates = Directory.GetFiles(extracted, "MediaInfo.dll", SearchOption.AllDirectories);
         if (candidates.Length != 1) throw new InvalidDataException("MediaInfo DLL missing or ambiguous.");
         string dll = candidates[0];

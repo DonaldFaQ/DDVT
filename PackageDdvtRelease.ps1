@@ -13,6 +13,10 @@ try {
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $true)
         try {
             $files = @((Get-Item -LiteralPath (Join-Path $root 'DDVT-Toolset.exe')))
+            foreach ($name in @('README.md','README.txt','DOWNLOAD.md')) {
+                $path = Join-Path $root $name
+                if ([IO.File]::Exists($path)) { $files += Get-Item -LiteralPath $path }
+            }
             foreach ($folder in @('languages','tools','designs')) {
                 $path = Join-Path $root $folder
                 if ([IO.Directory]::Exists($path)) { $files += @(Get-ChildItem -LiteralPath $path -Recurse -File) }

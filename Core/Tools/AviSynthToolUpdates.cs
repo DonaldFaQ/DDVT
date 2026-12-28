@@ -60,7 +60,7 @@ internal static class AviSynthToolUpdates
                 throw new InvalidDataException("Checksum mismatch.");
         progress?.Report(new(true));
         string extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, temp.DirectoryPath,
-            Path.Combine(temp.DirectoryPath, "extracted"), token, SevenZipExtractor.SevenZipFormat.SevenZip);
+            Path.Combine(temp.DirectoryPath, "extracted"), token, SevenZipExtractor.SevenZipFormat.SevenZip, progress);
         var candidates = Directory.GetFiles(extracted, name == Avi ? "AviSynth.dll" : "LSMASHSource.dll",
             SearchOption.AllDirectories).Where(file => Path.GetFileName(Path.GetDirectoryName(file))
                 ?.Equals("x64", StringComparison.OrdinalIgnoreCase) == true).ToArray();

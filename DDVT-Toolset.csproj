@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup>
+  <DefaultItemExcludes>$(DefaultItemExcludes);testbuild-*/**;dist/**;tools/**;backups/**;.ddvt-*/**</DefaultItemExcludes>
   <OutputType>WinExe</OutputType>
   <TargetFramework>net11.0-windows</TargetFramework>
   <UseWPF>true</UseWPF>

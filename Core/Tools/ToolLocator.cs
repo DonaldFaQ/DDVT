@@ -86,35 +86,8 @@ public sealed class ToolLocator
         if (!string.IsNullOrWhiteSpace(explicitRoot))
             return Path.GetFullPath(explicitRoot);
 
-        // In single-file deployments AppContext.BaseDirectory is normally the EXE
-        // directory. Also check the process path and working directory to support
-        // shortcuts, portable folder layouts and launching from another directory.
-        var candidates = new List<string>();
-        void AddCandidate(string? directory)
-        {
-            if (string.IsNullOrWhiteSpace(directory)) return;
-            try
-            {
-                var candidate = Path.GetFullPath(Path.Combine(directory, "tools"));
-                if (!candidates.Contains(candidate, StringComparer.OrdinalIgnoreCase))
-                    candidates.Add(candidate);
-            }
-            catch (ArgumentException) { }
-            catch (NotSupportedException) { }
-        }
-
-        AddCandidate(AppContext.BaseDirectory);
-        AddCandidate(AppDomain.CurrentDomain.BaseDirectory);
-        AddCandidate(Path.GetDirectoryName(Environment.ProcessPath));
-        AddCandidate(Environment.CurrentDirectory);
-
-        // Development/build layout: project\dist\DDVT-Toolset.exe with tools\
-        // beside the project, rather than copied into dist\tools\.
-        var appDirectory = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        AddCandidate(Directory.GetParent(appDirectory)?.FullName);
-
-        return candidates.FirstOrDefault(Directory.Exists)
-            ?? candidates.FirstOrDefault()
-            ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "tools"));
+        // Portable tools belong beside the running application. Installation creates
+        // the directory on demand, even when it does not yet exist.
+        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "tools"));
     }
 }

@@ -225,20 +225,20 @@ internal static class ToolUpdates
         Directory.CreateDirectory(extracted);
         if (release.Extension == ".gpac-src" && tool.Name == "MP4Box")
         {
-            extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work, extracted, token);
+            extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work, extracted, token, progress: progress);
             string sourceRoot = Directory.GetDirectories(extracted).Single();
-            await Mp4BoxBuilder.BuildAsync(sourceRoot, Path.Combine(extracted, tool.Exe), work, token);
+            await Mp4BoxBuilder.BuildAsync(sourceRoot, Path.Combine(extracted, tool.Exe), work, token, progress);
         }
         else if (release.Extension == ".gpac-nsis" && tool.Name == "MP4Box")
         {
             extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work, extracted, token,
-                SevenZipExtractor.SevenZipFormat.Nsis);
+                SevenZipExtractor.SevenZipFormat.Nsis, progress);
         }
         else if (release.Extension == ".exe" && tool.Name == "MP4Muxer")
             File.Copy(archive, Path.Combine(extracted, tool.Exe));
         else
         {
-            extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work, extracted, token);
+            extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work, extracted, token, progress: progress);
         }
         string primary = Directory.GetFiles(extracted, tool.Exe, SearchOption.AllDirectories).FirstOrDefault()
             ?? throw new InvalidDataException("Required executable missing.");

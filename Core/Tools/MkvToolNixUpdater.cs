@@ -74,7 +74,7 @@ public static class MkvToolNixUpdater
                     throw new InvalidDataException("Download checksum does not match.");
             }
             string extracted = await EmbeddedArchive.ExtractWithFallbackAsync(archive, work,
-                Path.Combine(work, "extracted"), token, SevenZipExtractor.SevenZipFormat.SevenZip);
+                Path.Combine(work, "extracted"), token, SevenZipExtractor.SevenZipFormat.SevenZip, progress);
             string root = Path.Combine(extracted, "mkvtoolnix");
             foreach (string required in new[] { "mkvmerge.exe", "mkvextract.exe" })
                 if (!File.Exists(Path.Combine(root, required))) throw new InvalidDataException("Required tool missing.");

@@ -26,7 +26,8 @@ internal static class UnrarArchive
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int ProcessFile(IntPtr handle, int operation, IntPtr path, IntPtr name);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int Callback(uint message, IntPtr user, IntPtr data, IntPtr size);
 
-    internal static void Extract(string archive, string workDirectory, string destination, CancellationToken token)
+    internal static void Extract(string archive, string workDirectory, string destination, CancellationToken token,
+        IProgress<UpdateProgress>? progress = null)
     {
         string libraryPath = Path.Combine(workDirectory, "unrar-" + Guid.NewGuid().ToString("N") + ".dll");
         using (var resource = typeof(UnrarArchive).Assembly.GetManifestResourceStream("DDVT.UnRAR64.dll")
@@ -49,7 +50,8 @@ internal static class UnrarArchive
                 try
                 {
                     if (token.IsCancellationRequested) return -1;
-                    if (message != 1 || outputStream is null) return -1;
+                    if (message != 1) return -1;
+                    if (outputStream is null) return 1;
                     int count = checked((int)size.ToInt64());
                     byte[] buffer = new byte[count];
                     Marshal.Copy(data, buffer, 0, count);
@@ -65,6 +67,27 @@ internal static class UnrarArchive
             if (handle == IntPtr.Zero || options.OpenResult != 0) throw new InvalidDataException("Unable to open RAR archive.");
             // RARHeaderDataEx is packed and includes fixed ANSI and UTF-16 names.
             header = Marshal.AllocHGlobal(16384);
+            // Read the headers first so progress uses the archive's unpacked sizes.
+            ulong expected = 0;
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                Marshal.Copy(new byte[16384], 0, header, 16384);
+                int status = read(handle, header);
+                if (status == 10) break;
+                if (status != 0) throw new InvalidDataException("Unable to read RAR header.");
+                expected = checked(expected + (uint)Marshal.ReadInt32(header, 6156) +
+                    ((ulong)(uint)Marshal.ReadInt32(header, 6160) << 32));
+                if (expected > 20UL * 1024 * 1024 * 1024) throw new InvalidDataException("Archive is too large.");
+                if (process(handle, 0, IntPtr.Zero, IntPtr.Zero) != 0)
+                    throw new InvalidDataException("Unable to skip RAR entry.");
+            }
+            close(handle);
+            handle = IntPtr.Zero;
+            options.OpenResult = 0;
+            handle = open(ref options);
+            if (handle == IntPtr.Zero || options.OpenResult != 0) throw new InvalidDataException("Unable to reopen RAR archive.");
+            var reporting = new ArchiveProgress(expected, progress, token);
             string root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
             ulong total = 0;
             while (true)
@@ -91,13 +114,15 @@ internal static class UnrarArchive
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
-                outputStream = output;
+                using var counted = reporting.Wrap(output);
+                outputStream = counted;
                 status = process(handle, 1, IntPtr.Zero, IntPtr.Zero);
                 outputStream = null;
                 token.ThrowIfCancellationRequested();
                 if (callbackError is not null) throw new IOException("RAR output failed.", callbackError);
                 if (status != 0 || (ulong)output.Length != size) throw new InvalidDataException("Unable to extract RAR entry.");
             }
+            reporting.Complete();
             GC.KeepAlive(callback);
             close(handle);
             handle = IntPtr.Zero;

@@ -43,6 +43,8 @@ Get-Process DDVT-Toolset -ErrorAction SilentlyContinue | Where-Object Path -eq $
 New-Item -ItemType Directory -Force -Path 'dist','dist/languages' | Out-Null
 Copy-Item -LiteralPath 'README.md' -Destination 'dist/README.md' -Force
 if ((Get-DdvtSha256 'README.md') -ne (Get-DdvtSha256 'dist/README.md')) { throw 'README copy verification failed' }
+& "$PSScriptRoot/GenerateReadmeText.ps1" -SourceRoot $PSScriptRoot -Destination (Join-Path $PSScriptRoot 'dist/README.txt')
+& "$PSScriptRoot/GenerateDownloadPage.ps1" -SourceRoot $PSScriptRoot -Destination (Join-Path $PSScriptRoot 'dist/DOWNLOAD.md')
 Copy-Item -LiteralPath "$stage/DDVT-Toolset.exe" -Destination $target -Force
 foreach ($name in 'de.localized_text','de.png') {
     Copy-Item -LiteralPath "languages/$name" -Destination "dist/languages/$name" -Force

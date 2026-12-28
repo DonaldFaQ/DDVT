@@ -64,7 +64,7 @@ internal static class DdvtReleaseUpdater
                 }
             }
             payload = await EmbeddedArchive.ExtractWithFallbackAsync(zip, stage, payload,
-                CancellationToken.None, SevenZipExtractor.SevenZipFormat.Zip);
+                CancellationToken.None, SevenZipExtractor.SevenZipFormat.Zip, progress);
             string[] executables = Directory.GetFiles(payload, "DDVT-Toolset.exe", SearchOption.AllDirectories);
             if (executables.Length != 1) throw new InvalidDataException("Release executable missing or ambiguous.");
             string source = Path.GetDirectoryName(executables[0])!;

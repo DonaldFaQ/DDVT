@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using DDVT.Toolset.Core.Processes;
 using System.Net.Http;
+using System.Text;
 
 namespace DDVT.Toolset.Core.Tools;
 
@@ -11,7 +12,8 @@ internal static class Mp4BoxBuilder
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
 
-    internal static async Task BuildAsync(string source, string output, string work, CancellationToken token)
+    internal static async Task BuildAsync(string source, string output, string work, CancellationToken token,
+        IProgress<UpdateProgress>? progress = null)
     {
         string script = Path.Combine(work, "BuildMp4Box.ps1");
         using (var input = typeof(Mp4BoxBuilder).Assembly.GetManifestResourceStream("DDVT.BuildMp4Box.ps1")
@@ -25,7 +27,24 @@ internal static class Mp4BoxBuilder
         foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-SourceRoot", source, "-OutputFile", output })
             start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new IOException("MP4Box build could not start.");
-        Task<string> stdout = process.StandardOutput.ReadToEndAsync(token);
+        async Task<string> ReadBuildOutput()
+        {
+            var log = new StringBuilder();
+            while (await process.StandardOutput.ReadLineAsync(token) is { } line)
+            {
+                const string prefix = "DDVT_BUILD_PROGRESS ";
+                if (line.StartsWith(prefix, StringComparison.Ordinal) &&
+                    int.TryParse(line.AsSpan(prefix.Length), out int percent))
+                    progress?.Report(new(true, Math.Clamp(percent, 0, 100), 100, Building: true));
+                else
+                {
+                    log.AppendLine(line);
+                    if (log.Length > 12000) log.Remove(0, log.Length - 8000);
+                }
+            }
+            return log.ToString();
+        }
+        Task<string> stdout = ReadBuildOutput();
         Task<string> stderr = process.StandardError.ReadToEndAsync(token);
         try { await process.WaitForExitAsync(token); }
         catch (OperationCanceledException) { if (!process.HasExited) process.Kill(true); throw; }
