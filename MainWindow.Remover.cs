@@ -211,9 +211,10 @@ public partial class MainWindow
     private void PreviewRemoval()
     {
         if (_currentModule is not ("Remover" or "MKVtoMP4")) return;
-        Profile7TrackOptions.Visibility = IsMKVtoMP4 && (_batchRemoval
-            ? _removalFiles.Any(file => _removalBatchSources.TryGetValue(file, out var item) && item.IsProfile7)
-            : _removalSource?.IsProfile7 == true) ? Visibility.Visible : Visibility.Collapsed;
+        FakeProfileOptions.Visibility = IsMKVtoMP4 && (_batchRemoval || _removalSource?.CanFakeProfile == true)
+            ? Visibility.Visible : Visibility.Collapsed;
+        Profile7TrackOptions.Visibility = IsMKVtoMP4 && (_batchRemoval || _removalSource?.IsProfile7 == true)
+            ? Visibility.Visible : Visibility.Collapsed;
         UpdateRemovalFormatSwitches();
         if (_batchRemoval) RenderRemovalBatchSummary();
         RemovalDestinationLabel.Text = _batchRemoval ? T("Output folder") : T("Output file");
@@ -422,6 +423,7 @@ public partial class MainWindow
         _removalSource = null;
         _removalFiles = [];
         _removalBatchSources.Clear();
+        FakeProfileOptions.Visibility = Visibility.Collapsed;
         Profile7TrackOptions.Visibility = Visibility.Collapsed;
         RemovalSummary.Inlines.Clear();
         RemovalSummary.Visibility = Visibility.Collapsed;

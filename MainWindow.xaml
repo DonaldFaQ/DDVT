@@ -582,14 +582,15 @@
           <UniformGrid x:Name="Mp4Options" Rows="1" Margin="0,0,0,0" Visibility="Collapsed">
            <Border Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8"><StackPanel>
             <StackPanel.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></StackPanel.Resources>
-            <ToggleButton x:Name="ConvertAudio" Height="40" Margin="0,5,0,5" Style="{StaticResource Rocker}" />
+            <ToggleButton x:Name="ConvertAudio" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" />
             <ComboBox x:Name="Mp4Audio" Style="{StaticResource DdvtComboBox}" Margin="0,5,0,5" SelectedIndex="0" Visibility="{Binding IsChecked,ElementName=ConvertAudio,Converter={StaticResource BoolVisibility}}">
              <ComboBoxItem Content="E-AC-3 · 640 kb/s" /><ComboBoxItem Content="AC-3 · 640 kb/s" /><ComboBoxItem Content="AAC · HQ" />
             </ComboBox>
            </StackPanel></Border>
-           <Border Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8" VerticalAlignment="Top"><ToggleButton x:Name="FakeProfile" Height="40" Margin="0,5,0,5" Style="{StaticResource Rocker}" /></Border>
+           <Border x:Name="FakeProfileOptions" Visibility="Collapsed" Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8" VerticalAlignment="Top"><ToggleButton x:Name="FakeProfile" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" /></Border>
            <Border x:Name="Profile7TrackOptions" Visibility="Collapsed" Margin="5,0" Background="{DynamicResource ThemeBrush_0A1D2E}" CornerRadius="8" HorizontalAlignment="Stretch" VerticalAlignment="Top">
-            <ToggleButton x:Name="Profile7TrackLayout" Height="40" Margin="5" Style="{StaticResource Rocker}" IsChecked="False" />
+            
+            <ToggleButton x:Name="Profile7TrackLayout" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" IsChecked="False" />
            </Border>
           </UniformGrid>
           <UniformGrid x:Name="RemovalOptions" Rows="1" Margin="0,0,0,0">

@@ -136,7 +136,7 @@ DDVT-Toolset.exe -i "source.mkv" -generate --type dv --scenes -i "cuts.txt" --xm
 | `-demux` | `--bl`, `--el`, `--rpu` and `--hdr` select outputs. `--gen` generates DV from HDR10+. `--conv orig\|81\|84` selects RPU conversion. `--crop` clears RPU borders. `--cm 29\|40` selects generation CM. `--skip` skips HDR validation. `--nohdr` removes HDR10+ from the extracted BL. `-o` must point to an existing folder. |
 | `-remove` | `--dv` and `--hdr` select metadata to remove. Without either, both are requested. |
 | `-hybrid` | `-i FILE` supplies the metadata video. `--dv keep\|meta\|hdr\|mhdr\|off` retains source DV, imports donor DV, generates from source/donor HDR10+, or removes DV. `--hdr keep\|meta\|off` retains, imports or removes HDR10+. `--cm 29\|40` selects generation CM. |
-| `-mkvtomp4` | `--audio copy\|eac3\|ac3\|aac` selects audio handling. `--fakep8` enables the profile 8 compatibility option where applicable. |
+| `-mkvtomp4` | `--audio copy\|eac3\|ac3\|aac` selects audio handling. `--fakep5` enables Fake Profile 5 signaling for supported Profile 8 sources. |
 | `-generate` | `--type dv\|hdr10p` selects metadata generation. `--mux` creates a container. `--plot` adds a plot. `--xml` adds DV XML. `--json` adds HDR10+ JSON when muxing. |
 | `-mediainfo` | `--activearea` measures borders. `--1080 PLAYLIST` selects a Blu-ray playlist such as `00800.mpls`. `--scenecuts` compares scene cuts. `-o FILE` saves the MediaInfo report as TXT or JSON, selected by file extension. |
 

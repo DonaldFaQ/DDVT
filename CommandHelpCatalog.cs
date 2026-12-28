@@ -16,7 +16,7 @@ internal static class CommandHelpCatalog
         ], "DDVT-Toolset.exe -i \"video.mkv\" -inject -i \"RPU.bin\" --delay 12 -o \"output.mkv\""),
         new("MediaInfo", [
             new("-mediainfo", "Open MediaInfo or analyze a source in console mode."),
-            new("--1080 PLAYLIST", "Select a Blu-ray MPLS playlist. The longest is used by default."),
+            new("--playlist PLAYLIST", "Select a Blu-ray MPLS playlist. The longest is used by default."),
             new("--activearea", "Measure the source Active Area."),
             new("--scenecuts", "Compare video and RPU scene cuts."),
             new("-o FILE", "Save the MediaInfo report as TXT or JSON by extension.")
@@ -72,7 +72,8 @@ internal static class CommandHelpCatalog
         new("MKV to MP4", [
             new("-mkvtomp4", "Convert a compatible MKV to MP4."),
             new("--audio copy|eac3|ac3|aac", "Select the audio conversion mode."),
-            new("--fakep8", "Enable the profile 8 compatibility option.")
+            new("--fakep5", "Enable Fake Profile 5 signaling for supported Profile 8 sources."),
+            new("--p7-dual-track", "Save Profile 7 layers in separate video tracks.")
         ], "DDVT-Toolset.exe -i \"video.mkv\" -mkvtomp4 --audio aac -o \"output.mp4\""),
         new("Generator", [
             new("-generate", "Generate Dolby Vision or HDR10+ metadata."),

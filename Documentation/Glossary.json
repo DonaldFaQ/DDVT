@@ -187,6 +187,14 @@
       "deName": "Profil 5"
     },
     {
+      "key": "Profile 7 dual track",
+      "aliases": ["Profile 7 dual track", "Profil 7 Dual Track", "Dual Layer MP4"],
+      "en": "An MP4 layout that stores the Dolby Vision Profile 7 base layer and enhancement layer in separate video tracks. The alternative stores both layers in one track.",
+      "de": "MP4-Anordnung, bei der Base Layer und Enhancement Layer von Dolby Vision Profil 7 in getrennten Videospuren liegen. Die Alternative speichert beide Layer in einer Spur.",
+      "enName": "Profile 7 dual track",
+      "deName": "Profil 7 Dual Track"
+    },
+    {
       "key": "Profile 7",
       "aliases": [
         "Profile 7",
