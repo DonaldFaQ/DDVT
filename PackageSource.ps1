@@ -14,7 +14,7 @@ $stamp = Get-Date -Format 'yyyy.MM.dd_HH.mm'
 $archivePath = Join-Path $outputRoot "DDVT-Toolset_Source_$stamp.zip"
 $stagePath = Join-Path ([System.IO.Path]::GetTempPath()) ('DDVT-Toolset-Source-' + [guid]::NewGuid().ToString('N'))
 $packageRoot = Join-Path $stagePath 'DDVT-Toolset'
-$includeDirectories = @('Assets', 'Core', 'Documentation', 'languages', 'Themes', 'designs')
+$includeDirectories = @('Assets', 'Source', 'Documentation', 'languages', 'Themes', 'designs')
 
 try {
     New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
