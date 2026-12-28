@@ -22,3 +22,14 @@ Assets/Unrar/*.dll
 AGENTS.md
 
 REGELN.md
+
+# Internal development documents
+/Documentation/ARCHITECTURE_ANALYSIS.md
+/Documentation/CHANGELOG_BASELINE.md
+/Documentation/CHANGELOG_DE_2026-12-27.md
+/Documentation/DEVELOPMENT_STATUS.md
+/Documentation/SCRIPT_FUNCTION_INVENTORY.md
+/Documentation/LAYOUT.md
+/Documentation/REFERENCE_INPUT_FRAME.md
+/Documentation/Layoutreferenzen/Referenz-Eingaberahmen.md
+/Scripts/DDVT_OPTIONS.ini
