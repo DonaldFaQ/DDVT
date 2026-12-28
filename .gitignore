@@ -17,3 +17,6 @@ Releases/
 Previews/
 
 Assets/Unrar/*.dll
+
+# Local agent instructions
+AGENTS.md
