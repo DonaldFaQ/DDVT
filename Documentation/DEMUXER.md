@@ -1,47 +1,47 @@
-# DDVT Demuxer · Portierung vom 15.12.2026
+# DDVT Demuxer · Ported on 15 December 2026
 
-## Bedienung
+## Usage
 
-Eine MKV-, MP4-, M2TS-, HEVC-, H265- oder RPU-BIN-Datei auswählen oder ablegen. Nach der Analyse erscheinen die passenden Optionen und eine Vorschau der Zieldateien. „Extrahieren“ startet die ausgewählten Exporte. „Abbrechen“ beendet laufende Werkzeugprozesse. Bei einer Namenskollision einen anderen Zielordner wählen. Die Originaldatei bleibt unverändert.
+Select or drop an MKV, MP4, M2TS, HEVC, H265 or RPU BIN file. After analysis, the available options and a preview of the output files appear. Extract starts the selected exports. Cancel stops running tool processes. If a filename collision occurs, choose another destination folder. The original file remains unchanged.
 
-## Zuordnung zum Skript
+## Script mapping
 
-Grundlage ist `Scripts/DDVT_DEMUXER.cmd` mit 1.763 Zeilen. Der ältere Stand unter `dist` verwendete für die Stichprobe eine Sekunde. Die Quellfassung und der gemeinsame Container-Analyzer verwenden ein Bild.
+The original implementation is based on `Scripts/DDVT_DEMUXER.cmd`, with 1,763 lines. The older version in `dist` sampled one second. The source version and shared container analyzer sample one frame.
 
-| Abschnitt | Verhalten der WPF-Fassung |
+| Section | WPF behavior |
 | --- | --- |
-| 1–197, 1719–1763 | Dateiauswahl, Drag & Drop, Prüfung der benötigten EXE-Dateien, eindeutiges Arbeitsverzeichnis. Dialoge über ToolMessageDialog in DE/EN. |
-| CHECK 198–468, ANALYSESTREAMS 1627–1649 | VideoAnalysisSession nutzt VideoAnalyzer mit RpuSampleAnalyzer und RpuAnalyzer. StreamAnalyzer liefert die absoluten HEVC-Indizes für getrennte BL und EL. Die Dateikennung enthält Pfad, Größe, Schreibzeit und Stichprobenhash. |
-| START und STARTRPU 469–536 | Das erkannte Profil bestimmt die Auswahl. Eine BIN läuft über RpuAnalyzer direkt zur Vorschau für XML und JSON. |
-| HDR10Plus 537–652 | BL speichern, HDR10+ aus BL entfernen, JSON speichern, Validierung überspringen, RPU mit CM 4.0 oder 2.9 erzeugen. |
-| DV8 653–832 | BL und RPU, Profil beibehalten oder 8.1/8.4. Standard ist das Quellprofil, bei HLG 8.1. Die HDR10+-Optionen erscheinen bei entsprechender Quelle. |
-| DV7 833–1039 | BL, EL, RPU und gegebenenfalls HDR10+. EL aktiviert zunächst die separate EL-Ausgabe und schaltet die RPU ab. Die RPU kann anschließend wieder zugeschaltet werden. Bei einer reinen EL entfallen die Videospurschalter. |
-| DV5 1040–1108 | Feste RPU-Ausgabe mit Profilwahl und Crop. |
-| SWITCHES 1109–1139 | 8.1 verwendet Modus 2, aus Profil 5 Modus 3. 8.4 verwendet Modus 4. Crop setzt über `-c` die RPU-Ränder auf null. Die gemeinsame Letterbox-Erkennung ist dafür nicht erforderlich. |
-| DEMUX und DEMUX_BLEL 1140–1411 | FFmpeg kopiert den gewählten HEVC-Stream ohne Neukodierung. Bei einer kombinierten Spur trennt dovi_tool BL und EL. Für getrennte Spuren unterstützt der Demuxer auch nicht aufeinanderfolgende Indizes. |
-| RPU_DEMUX 1412–1454 | RpuExtractor verarbeitet RAW direkt und Container über die FFmpeg-Pipeline. |
-| RPU_EXTRACT 1455–1515 | dovi_meta konvertiert BIN nach XML, dovi_tool exportiert alle RPUs. System.Text.Json formatiert das JSON bildweise. |
-| SAVE_HDR10P und CHG_HDR10P 1516–1626 | hdr10plus_tool extrahiert das JSON einmal. dovi_tool generate übernimmt CM-Version sowie Mastering-, MaxCLL- und MaxFALL-Werte aus dem gemeinsamen Ergebnis. |
-| LOGFILESTART bis EXIT 1650–1718 | Das DDVT-Sitzungsprotokoll in `logs` erfasst Befehle und Rückgabewerte. Ausgaben werden vor der Freigabe auf Existenz und Größe geprüft. |
+| 1–197, 1719–1763 | File selection, drag and drop, required executable checks and a unique working directory. ToolMessageDialog provides German and English dialogs. |
+| CHECK 198–468, ANALYSESTREAMS 1627–1649 | VideoAnalysisSession uses VideoAnalyzer with RpuSampleAnalyzer and RpuAnalyzer. StreamAnalyzer supplies absolute HEVC indices for separate BL and EL tracks. File identity includes the path, size, modification time and sample hash. |
+| START and STARTRPU 469–536 | The detected profile determines the available options. A BIN file passes through RpuAnalyzer directly to the XML and JSON preview. |
+| HDR10Plus 537–652 | Save BL, remove HDR10+ from BL, save JSON, skip validation or generate an RPU with CM 4.0 or 2.9. |
+| DV8 653–832 | BL and RPU, retaining the profile or selecting 8.1/8.4. The default is the source profile, or 8.1 for HLG. HDR10+ options appear for applicable sources. |
+| DV7 833–1039 | BL, EL, RPU and, where available, HDR10+. Selecting EL initially enables separate EL output and disables RPU. RPU can then be enabled again. A standalone EL hides the video track switches. |
+| DV5 1040–1108 | RPU output with profile selection and cropping. |
+| SWITCHES 1109–1139 | 8.1 uses mode 2, or mode 3 when converting from Profile 5. 8.4 uses mode 4. Crop sets RPU borders to zero via `-c`. Shared letterbox detection is unnecessary for this operation. |
+| DEMUX and DEMUX_BLEL 1140–1411 | FFmpeg copies the selected HEVC stream without re-encoding. For a combined track, dovi_tool separates BL and EL. Separate tracks may have nonconsecutive indices. |
+| RPU_DEMUX 1412–1454 | RpuExtractor processes RAW directly and containers through the FFmpeg pipeline. |
+| RPU_EXTRACT 1455–1515 | dovi_meta converts BIN to XML, dovi_tool exports all RPUs, and System.Text.Json formats the JSON frame by frame. |
+| SAVE_HDR10P and CHG_HDR10P 1516–1626 | hdr10plus_tool extracts the JSON once. dovi_tool generate uses the CM version and mastering, MaxCLL and MaxFALL values from the shared result. |
+| LOGFILESTART to EXIT 1650–1718 | The DDVT session log in `logs` records commands and exit codes. Outputs are checked for existence and size before acceptance. |
 
-## Entscheidungen für den nativen Ablauf
+## Native workflow decisions
 
-- Die Statusleiste zeigt den Fortschritt **des aktuellen Schritts**. Die Farbgebung bleibt unverändert. Bei direkter HEVC-Eingabe liest DDVT die tatsächlichen Prozentwerte aus der Konsolenausgabe von dovi_tool und hdr10plus_tool über eine unsichtbare Windows-Pseudokonsole. Die ausführbaren Dateien starten direkt ohne Batch und ohne Shell.
-- Bei FFmpeg-Pipelines berechnet DDVT den Fortschritt aus dem aktuellen FFmpeg-Frame und der Gesamtframezahl der ausgewählten Videospur. Das Badge zeigt beide Werte. Fehlt die Gesamtzahl, bleibt der Balken animiert und das Badge zeigt nur die laufenden FFmpeg-Werte. Laufzeit und Dateigröße werden nicht zur Schätzung verwendet. Die Formatierung des RPU-JSON meldet die verarbeiteten Bilder. 100 % erscheinen erst nach erfolgreicher Ausgabeprüfung.
-- Der Zielordner folgt der aktuellen Quelle, bis ein anderer Ordner manuell ausgewählt wird. Die erneute Auswahl des Quellordners hebt die globale Festlegung auf. Die gemeinsame Einstellung steht in `DDVT-Toolset.settings` unter `OutputFolder`. Die Demuxer-GUI benötigt keine Batch- oder INI-Datei. Temporäre Exporte liegen in einem eigenen Unterordner am Ziel.
-- Für Container kommt durchgehend FFmpeg mit expliziter Spurauswahl zum Einsatz. mkvextract, MP4Box, jq, cecho und sfk werden im nativen Demuxer nicht benötigt.
-- Das Skript bleibt Referenzmaterial. RPU-BIN wird nach Vorschau und Start exportiert. Bei HDR10+ ist die CM-Auswahl auch mit Dolby Vision verfügbar. Das Abschalten der BL löscht die Option zum Entfernen von HDR10+. Ohne ausgewählte Ausgabe bleibt der Start gesperrt.
+- The status bar shows progress for the **current step**. Colors remain unchanged. For direct HEVC input, DDVT reads the actual percentages from the console output of dovi_tool and hdr10plus_tool through an invisible Windows pseudoconsole. Executables start directly without a batch file or shell.
+- For FFmpeg pipelines, DDVT calculates progress from the current FFmpeg frame and the total frame count of the selected video track. The badge shows both values. If the total is unavailable, the bar remains animated and the badge shows only the current FFmpeg values. Duration and file size are not used for estimation. RPU JSON formatting reports processed frames. 100% appears only after successful output verification.
+- The destination follows the current source until another folder is selected manually. Selecting the source folder again clears the global override. The shared setting is stored as `OutputFolder` in `DDVT-Toolset.settings`. The Demuxer GUI needs no batch or INI file. Temporary exports are stored in a dedicated subfolder at the destination.
+- Container processing uses FFmpeg throughout with explicit track selection. The native Demuxer does not require mkvextract, MP4Box, jq, cecho or sfk.
+- The script remains reference material. RPU BIN is exported after preview and start. For HDR10+, CM selection is also available with Dolby Vision. Disabling BL clears the option to remove HDR10+. Start remains disabled when no output is selected.
 
-## Prüfstand
+## Test results
 
-| Probe | Beobachtung |
+| Sample | Observation |
 | --- | --- |
-| P7 MEL mit HDR10+ in MKV | EL mit 15.973.937 Bytes und identischem SHA-256 zur vorhandenen Batch-Referenz. Kombinierter Export von BL, EL, P8.1-RPU, HDR10+-JSON und generierter RPU mit 1.444 Bildern. |
-| Dual-Layer-MKV | BL auf Index 0, EL auf Index 9. Profil 7 MEL. BL ohne HDR10+ geprüft. Drei Videospuren werden zurückgewiesen. |
-| P5 und P8 | P5 nach P8.1 mit Crop und 1.502 RPU-Bildern. P8 mit Ziel 8.4 und 1.414 Bildern. Erzeugte RPU mit 0,0050/1000 nits und MaxCLL/MaxFALL 366/105. |
-| HEVC und BIN | Reine EL, HDR10+ ohne DV, CM 2.9 und 4.0, BIN nach XML und JSON geprüft. |
-| MP4 | Kurzer remuxter Ausschnitt mit Dolby Vision und HDR10+ über die WPF-Steuerung exportiert. |
-| M2TS mit Profil 7 FEL | Das gekürzte Sample beginnt mit fehlerhaften Bildparametern. MediaInfo meldet 1.439/1.438 Bilder, FFprobe 1.433/1.432 Pakete. FFmpeg liefert ab dem verwendbaren Einstieg 1.423 EL-Bilder. RPU aus der EL und direkter RPU-Export haben identische SHA-256-Werte. Bei abweichenden gemeldeten BL-/EL-Framezahlen warnt die Oberfläche. |
-| WPF | DE/EN, Optionen, Vorschau, Zurücksetzen, Abbruch, gemeinsame Analyse und Kollisionsschutz getestet. |
+| P7 MEL with HDR10+ in MKV | EL of 15,973,937 bytes with SHA-256 identical to the existing batch reference. Combined export of BL, EL, P8.1 RPU, HDR10+ JSON and generated RPU with 1,444 frames. |
+| Dual-layer MKV | BL at index 0, EL at index 9. Profile 7 MEL. BL checked without HDR10+. Three video tracks are rejected. |
+| P5 and P8 | P5 to P8.1 with crop and 1,502 RPU frames. P8 targeting 8.4 with 1,414 frames. Generated RPU with 0.0050/1000 nits and MaxCLL/MaxFALL 366/105. |
+| HEVC and BIN | Standalone EL, HDR10+ without DV, CM 2.9 and 4.0, and BIN to XML and JSON tested. |
+| MP4 | Short remuxed clip with Dolby Vision and HDR10+ exported via the WPF controls. |
+| M2TS with Profile 7 FEL | The shortened sample starts with invalid picture parameters. MediaInfo reports 1,439/1,438 frames, FFprobe 1,433/1,432 packets. FFmpeg delivers 1,423 EL frames from the usable entry point. RPU extracted from EL and direct RPU export have identical SHA-256 values. The UI warns when reported BL/EL frame counts differ. |
+| WPF | DE/EN, options, preview, reset, cancellation, shared analysis and collision protection tested. |
 
-Der bytegenaue Batch-Abgleich bezieht sich auf die P7-MEL-EL-Referenz. Weitere sinnvolle Vergleichsproben sind eine originale HLG-Quelle und eine ungeschnittene Dual-Layer-M2TS.
+The byte-for-byte batch comparison applies to the P7 MEL EL reference. Additional useful comparison samples would be an original HLG source and an uncut dual-layer M2TS.
