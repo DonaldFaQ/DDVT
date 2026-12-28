@@ -71,6 +71,7 @@ public partial class MainWindow
                 _letterboxBadgeActive || _analysisDisplayOwned || _operationCancellation != null ||
                 _badgeError || _finishedStatusModule == _currentModule || _sourceFailureModule == _currentModule ||
                 _currentModule is "Home" or "Logs" or "About") return;
+            if (RenderModuleResults()) return;
             if (TryRestoreMeasuredAreaFooter()) return;
             if (_currentModule == "MediaInfo" && _analysisFooterFinalized && _currentVideoAnalysis is { } video)
             {

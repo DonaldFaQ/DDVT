@@ -1,0 +1,3 @@
+*.cs linguist-language=C# linguist-detectable=true linguist-vendored=false linguist-generated=false
+*.cmd linguist-detectable=false
+*.bat linguist-detectable=false

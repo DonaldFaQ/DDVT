@@ -11,7 +11,7 @@ public readonly record struct Removal(bool Hdr, bool Dv)
     public bool Any => Hdr || Dv;
     public string Suffix => (Hdr, Dv) switch
     {
-        (true, true) => "_[No HDR10+ No DV]",
+        (true, true) => "_[No HDR10+ and DV]",
         (true, false) => "_[No HDR10+]",
         (false, true) => "_[No DV]",
         _ => ""

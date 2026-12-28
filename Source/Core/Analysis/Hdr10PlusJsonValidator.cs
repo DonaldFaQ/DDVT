@@ -52,7 +52,6 @@ public static class Hdr10PlusJsonValidator
             file.Refresh();
             if (file.Exists && file.Length == key.Length && file.LastWriteTimeUtc.Ticks == key.Ticks)
             {
-                if (Cache.Count > 128) Cache.Clear();
                 Cache[key] = result;
             }
             return result;

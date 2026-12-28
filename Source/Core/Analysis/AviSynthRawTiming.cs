@@ -9,7 +9,21 @@ namespace DDVT.Toolset.Core.Analysis;
 /// <summary>Read indexed frame timing in an isolated AviSynth worker.</summary>
 internal static class AviSynthRawTiming
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> IndexGates = new(StringComparer.OrdinalIgnoreCase);
+
     internal static async Task<(long Frames, double Rate)?> TryReadAsync(
+        string source, ProcessRunner runner, CancellationToken token, int? streamIndex = null,
+        Action<double?>? progress = null)
+    {
+        if (!File.Exists(source)) return null;
+        string key = LsmashIndexCache.SourceKey(source) + "|" + streamIndex;
+        var gate = IndexGates.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(token);
+        try { return await ReadCoreAsync(source, runner, token, streamIndex, progress); }
+        finally { gate.Release(); }
+    }
+
+    private static async Task<(long Frames, double Rate)?> ReadCoreAsync(
         string source, ProcessRunner runner, CancellationToken token, int? streamIndex = null,
         Action<double?>? progress = null)
     {
@@ -22,7 +36,8 @@ internal static class AviSynthRawTiming
         {
             using var temp = TempArtifactRegistry.BeginOperation();
             string script = Path.Combine(temp.DirectoryPath, "timing.avs");
-            string index = Path.Combine(temp.DirectoryPath, "source.lwi");
+            using var indexLease = LsmashIndexCache.Acquire(source, streamIndex, "timing");
+            string index = indexLease.Path;
             static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
             string select = streamIndex is int si ? ", stream_index=" + si.ToString(CultureInfo.InvariantCulture) : "";
             string avs = "LoadPlugin(" + Quote(plugin) + ")\r\n" +
@@ -68,3 +83,4 @@ internal static class AviSynthRawTiming
     internal static bool IsRawHevc(string path) =>
         Path.GetExtension(path).ToLowerInvariant() is ".hevc" or ".h265" or ".265";
 }
+

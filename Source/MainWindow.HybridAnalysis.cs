@@ -226,7 +226,7 @@ public partial class MainWindow
                 ApplyHybridAreaDefaults();
                 SetHybridDetectedManualArea(detection.HasMultipleAreas ? ActiveArea.Zero : detection.Area);
                 UpdateActiveAreaVisual(updated);
-                CompletedLetterboxPanel.Visibility = Visibility.Visible;
+                CompletedLetterboxPanel.Visibility = CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
                 DisplayHybridAnalysis();
                 UpdateHybridAvailability();
                 CompleteSharedAnalysisStatus(updated);
@@ -283,7 +283,7 @@ public partial class MainWindow
                     SourceFailureStatus.Visibility = Visibility.Collapsed;
                     return;
                 }
-                // Publish available badges before starting the optional area scan.
+                // Publish available badges before starting the source area scan.
                 int.TryParse(video.RpuProfile, out int earlyProfile);
                 var summary = source ? HybridSourceVideoSummary : HybridSourceSummary;
                 SetHybridVideoSummary(summary, video, earlyProfile, useRpuPrimaries: !source);
@@ -291,8 +291,7 @@ public partial class MainWindow
                 UpdateMkvToMp4SourceFrame();
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                 if (!Current()) return;
-                if (source && (HybridRpuReference() is not null || DDVT.Toolset.Core.Settings.ProcessingSettings.AutoConfigureBorders ||
-                    (HybridAreaEnabled.IsChecked == true && HybridAreaMode.SelectedIndex == 0)))
+                if (source)
                 {
                     var area = await _videoSession.GetActiveAreaAsync(analyzer, path, video.DurationSeconds,
                         video.RpuActiveAreaValues, token, status: Status);
@@ -312,7 +311,7 @@ public partial class MainWindow
                     if (video.DetectedAreaValues is { } manualArea)
                         SetHybridDetectedManualArea(video.HasMultipleActiveAreas ? ActiveArea.Zero : manualArea);
                     UpdateActiveAreaVisual(video);
-                    CompletedLetterboxPanel.Visibility = video.DetectedAreaValues is not null ? Visibility.Visible : Visibility.Collapsed;
+                    CompletedLetterboxPanel.Visibility = CanShowLetterbox && video.DetectedAreaValues is not null ? Visibility.Visible : Visibility.Collapsed;
                 }
                 DisplayHybridAnalysis();
                 ConfigureHybridHdr();
@@ -385,7 +384,7 @@ public partial class MainWindow
         HybridRpuAreaSummary.Inlines.Clear();
         if (donor.RpuActiveAreaValues is { } rpuArea)
         {
-            RenderHybridRpuArea(DisplayedRpuArea(rpuArea, _hybridVideo?.DetectedAreaValues)!, _hybridVideo?.DetectedAreaValues);
+            RenderHybridRpuArea(rpuArea, _hybridVideo?.DetectedAreaValues);
             HybridRpuAreaSummary.Visibility = Visibility.Visible;
         }
         UpdateMkvToMp4SourceFrame();
@@ -408,9 +407,11 @@ public partial class MainWindow
 
     private void SetHybridVideoSummary(System.Windows.Controls.TextBlock target, VideoAnalysisResult video, int profile, bool useRpuPrimaries)
     {
-        string? sourcePrimaries = HybridPrimaries(_hybridVideo?.MasteringPrimaries);
-        string? donorPrimaries = HybridPrimaries(_hybridDonor?.RpuL9MasteringDcp);
+        // The early summary is rendered before the analysis is assigned to the session fields.
+        string? sourcePrimaries = HybridPrimaries((useRpuPrimaries ? _hybridVideo : video)?.MasteringPrimaries);
+        string? donorPrimaries = HybridPrimaries((useRpuPrimaries ? video : _hybridDonor)?.RpuL9MasteringDcp);
         string? primaries = useRpuPrimaries ? donorPrimaries : sourcePrimaries;
+        if (useRpuPrimaries) primaries ??= HybridPrimaries(video.MasteringPrimaries);
         bool mismatch = MasteringPrimariesComparison.Mismatch(sourcePrimaries, donorPrimaries);
         string summary = DemuxPanel.FormatVideoSummary(video, profile, video.HasDolbyVision,
             video.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase), useRpuPrimaries);
@@ -426,6 +427,7 @@ public partial class MainWindow
         }
     }
 }
+
 
 
 

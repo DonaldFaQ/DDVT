@@ -174,7 +174,7 @@ public partial class MainWindow
             if (left && top && right && bottom && !measured.Matches(new ActiveArea(l, t, r, b)))
                 SetActiveAreaStatusBadge(T("⚠ Manual Active Area differs from the reference values."), yellow: true);
         }
-        CompletedLetterboxPanel.Visibility = Visibility.Visible;
+        CompletedLetterboxPanel.Visibility = CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool _openingL5Editor;
@@ -345,9 +345,7 @@ public partial class MainWindow
             await ActiveAreaPreviewService.RescanEditorAsync(video, path, progress, token);
         editor.Show();
         await editor.RunScanAsync(async (progress, token) =>
-            BluRayIsoMounts.IsRememberedIso(path)
-                ? await ActiveAreaPreviewService.RescanEditorAsync(video, path, progress, token)
-                : await ActiveAreaPreviewService.PrepareEditorAsync(video, path, token, progress));
+            await ActiveAreaPreviewService.PrepareEditorAsync(video, path, token, progress));
     }
 
     private static bool CanApplyMediaInfoRpuArea(VideoAnalysisResult? video, string path)
@@ -371,7 +369,7 @@ public partial class MainWindow
         bool raw = ext is ".hevc" or ".h265" or ".265";
         string outputExt = raw ? ".hevc" : ext;
         bool approved = false;
-        string? output = ShowOutputSaveDialog("_[L5-FIXED]" + outputExt, T("Change Active Area in RPU"),
+        string? output = ShowOutputSaveDialog("_[L5 Fixed]" + outputExt, T("Change Active Area in RPU"),
             "*" + outputExt + "|*" + outputExt, outputExt, value => approved = value);
         if (output is null) return;
         await RunMediaInfoActionsAsync(T("RPU Active Area applied"), output, async (operations, input, destination, token) =>
@@ -427,3 +425,4 @@ public partial class MainWindow
         ActiveAreaVisualBorder.ToolTip = available ? T("Start RPU L5 Editor") : null;
     }
 }
+

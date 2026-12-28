@@ -899,11 +899,11 @@
      <StackPanel.Style><Style TargetType="StackPanel">
       <Setter Property="Margin" Value="0,0,20,0" /><Style.Triggers><DataTrigger Binding="{Binding Visibility, ElementName=HomePanel}" Value="Visible"><Setter Property="Margin" Value="0" /></DataTrigger></Style.Triggers>
      </Style></StackPanel.Style>
-<WrapPanel Visibility="{Binding Visibility, ElementName=HybridPanel}" Margin="0,0,0,0"><Button x:Name="HybridStart" IsEnabled="False" Click="HybridStartClick" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Padding="14,8" Margin="5,10,5,10" /><Button x:Name="HybridPairButton" Width="40" Height="40" IsEnabled="False" Visibility="Collapsed" Click="OpenHybridPairingClick" Margin="5,0,5,10">
+<WrapPanel Visibility="{Binding Visibility, ElementName=HybridPanel}" Margin="0,0,0,0"><Button x:Name="HybridStart" IsEnabled="False" Click="HybridStartClick" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Padding="14,8" Margin="5" /><Button x:Name="HybridPairButton" Width="40" Height="40" IsEnabled="False" Visibility="Collapsed" Click="OpenHybridPairingClick" Margin="5">
     <Path Width="22" Height="22" Stretch="Uniform" Stroke="{DynamicResource TextMain}" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 2,3 L 9,3 9,10 2,10 Z M 13,14 L 20,14 20,21 13,21 Z M 9,6 L 15,6 17,8 17,12 M 13,18 L 7,18 5,16 5,12" />
    </Button>
-<Button x:Name="HybridReset" Click="Clear_Click" MinWidth="120" Padding="14,8" Margin="5,10,5,10" /></WrapPanel>
-<WrapPanel Visibility="{Binding Visibility, ElementName=InjectorPanel}" Margin="0,0,0,0"><Button x:Name="StartInjectorButton" IsEnabled="False" Click="InjectorStart_Click" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Padding="14,8" Margin="5,10,5,10"></Button><Button x:Name="InjectorResetButton" Click="Clear_Click" MinWidth="120" Padding="14,8" Margin="5,10,5,10"></Button></WrapPanel>
+<Button x:Name="HybridReset" Click="Clear_Click" MinWidth="120" Padding="14,8" Margin="5" /></WrapPanel>
+<WrapPanel Visibility="{Binding Visibility, ElementName=InjectorPanel}" Margin="0,0,0,0"><Button x:Name="StartInjectorButton" IsEnabled="False" Click="InjectorStart_Click" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Padding="14,8" Margin="5"></Button><Button x:Name="InjectorResetButton" Click="Clear_Click" MinWidth="120" Padding="14,8" Margin="5"></Button></WrapPanel>
 <DockPanel LastChildFill="True" Visibility="{Binding Visibility, ElementName=MediaInfoPanel}">
  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,20,0">           <Button Width="40" Height="40" x:Name="SaveMediaInfoButton" Style="{StaticResource DdvtIconButton}" HorizontalAlignment="Left" Click="SaveMediaInfo_Click" IsEnabled="False" Margin="5" VerticalAlignment="Center" />
            <Button x:Name="DetachMediaInfoButton" Style="{StaticResource DdvtIconButton}" Click="DetachMediaInfo_Click" HorizontalAlignment="Left" Width="40" Height="40" IsEnabled="False" Margin="5" VerticalAlignment="Center"><Viewbox Width="20" Height="20">
@@ -917,8 +917,8 @@
  </WrapPanel>
 </DockPanel>
 <WrapPanel Visibility="{Binding Visibility, ElementName=ModulePanel}" Margin="0,0,0,0">
-          <Button x:Name="RunButton" Click="Run_Click" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Margin="5,10,5,10" />
-          <Button x:Name="ClearButton" Click="Clear_Click" MinWidth="120" Margin="5,10,5,10" /><TextBlock x:Name="RemovalSelectionCountBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,10,0,0" />
+          <Button x:Name="RunButton" Click="Run_Click" Style="{StaticResource DdvtStartButtons}" MinWidth="190" Margin="5" />
+          <Button x:Name="ClearButton" Click="Clear_Click" MinWidth="120" Margin="5" /><TextBlock x:Name="RemovalSelectionCountBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,10,0,0" />
           <Button x:Name="CancelDemux" Visibility="Collapsed" Click="CancelDemux_Click" MinWidth="120" Margin="5" />
          </WrapPanel>
     </StackPanel>
@@ -1356,6 +1356,8 @@
  </Grid>
 
 </Window>
+
+
 
 
 

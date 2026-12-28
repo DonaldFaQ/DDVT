@@ -451,7 +451,6 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
     }
     private async Task<T> WithFrameProgressAsync<T>(Func<Task<T>> run, long total, Action<double?>? progress, Action<long, long>? onFrame)
     {
-        long last = -1;
         void Observe(object? sender, ProcessOutputEvent output)
         {
             if (Path.GetFileName(output.ExecutablePath).Equals("dovi_tool.exe", StringComparison.OrdinalIgnoreCase))
@@ -461,16 +460,7 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
                     CultureInfo.InvariantCulture, out double value) && value <= 100) progress?.Invoke(value);
                 return;
             }
-            if (progress is null ||
-                !Path.GetFileName(output.ExecutablePath).Equals("ffmpeg.exe", StringComparison.OrdinalIgnoreCase)) return;
-            var match = Regex.Match(output.Text, @"^frame=\s*(\d+)");
-            if (!match.Success || !long.TryParse(match.Groups[1].Value, out long frame)) return;
-            onFrame?.Invoke(frame, total);
-            if (total <= 0) return;
-            long percent = Math.Clamp((long)(100.0 * frame / total), 0, 100);
-            if (percent == last) return;
-            last = percent;
-            progress(percent);
+            // Extraction reports tool percentages only. FFmpeg frame counts belong to video scanning.
         }
         runner.OutputReceived += Observe;
         try { return await run(); }
@@ -483,3 +473,5 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
             T("External analysis failed (exit {0}). {1}", result.ExitCode, result.StandardError));
     }
 }
+
+

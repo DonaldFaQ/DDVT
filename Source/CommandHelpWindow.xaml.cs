@@ -81,7 +81,7 @@ public partial class CommandHelpWindow : Window
             Title = T("Save commands"),
             Filter = T("Text files (*.txt)") + "|*.txt",
             DefaultExt = ".txt", AddExtension = true,
-            FileName = "DDVT_commands.txt", OverwritePrompt = false
+            FileName = "DDVT Commands.txt", OverwritePrompt = false
         };
         if (dialog.ShowDialog(this) != true) return;
         if (File.Exists(dialog.FileName) && !ToolMessageDialog.Show(this,

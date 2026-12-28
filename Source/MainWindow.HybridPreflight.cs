@@ -123,6 +123,8 @@ public partial class MainWindow
             Reset("Active Area", "The output RPU or selected area is unavailable");
             area = null;
         }
+        if (area is not null && pair?.MeasuredArea is null && source.DetectedAreaValues is null)
+            skip ??= "Source Active Area analysis is not available";
         long? sceneDelay = pair?.SceneDelay;
         bool fixScenes = sceneDelay.HasValue && pair?.SceneFailed != true && outputDv;
         if (sceneDelay.HasValue && (!fixScenes || sceneDelay < int.MinValue || sceneDelay > int.MaxValue))

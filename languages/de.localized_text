@@ -3,6 +3,13 @@
     "Name": "Deutsch"
   },
   "Strings": {
+    "Save HDR10+ scene cuts as a text file.": "HDR10+-Scenecuts als Textdatei speichern.",
+    "Save RPU scene cuts as a text file.": "RPU-Scenecuts als Textdatei speichern.",
+    "Text files": "Textdateien",
+    "Load scene cuts from a text file.": "Scenecuts aus einer Textdatei laden.",
+    "The scene-cut text file is invalid. Use ascending frame numbers, one per line.": "Die Scenecut-Textdatei ist ungültig. Bitte aufsteigende Framenummern zeilenweise angeben.",
+    "Value": "Wert",
+    "Parameter": "Parameter",
     "Save Profile 7 layers in separate video tracks.": "Profil-7-Layer in getrennten Videospuren speichern.",
     "Save video in Dual Layer mode": "Video im Dual Layer Mode speichern",
     "When enabled, save the Dolby Vision base and enhancement layers in separate video tracks. When disabled, save both layers in one video track.": "Eingeschaltet werden Base Layer und Enhancement Layer in getrennten Videospuren gespeichert. Ausgeschaltet werden beide Layer in einer Videospur gespeichert.",
@@ -414,6 +421,7 @@
     "Decrease this pixel or frame value by one.": "Verringert diesen Pixel- oder Frame-Wert um eins.",
     "Default": "Standard",
     "Defaults are used when no optional switches are supplied.": "Ohne optionale Schalter gelten die Standardwerte.",
+    "Delay": "Delay",
     "Delay (frames / ms): {0}": "Delay (frames / ms): {0}",
     "Delay (Frames / ms): {0}": "Delay (Frames / ms): {0}",
     "Delay (frames)": "Delay (Frames)",
@@ -1553,3 +1561,5 @@
     "Your current version will be backed up. You can restore it and its tool path using Rollback.": "Deine aktuelle Version wird gesichert. Mit Rollback kannst du sie und ihren Toolpfad wiederherstellen."
   }
 }
+
+

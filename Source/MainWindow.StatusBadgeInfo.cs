@@ -9,7 +9,8 @@ public partial class MainWindow
     private static bool IsStatusBadgeInfo(string message)
     {
         string clean = message.Trim().TrimStart('●', ' ').TrimStart();
-        return StatusBadgeInfoMessages().Any(text => string.Equals(text, clean, StringComparison.Ordinal));
+        return StatusBadgeInfoMessages().Any(text => string.Equals(text, clean, StringComparison.Ordinal))
+            || clean.StartsWith(T("Analyzing video scene cuts …") + " · ", StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> StatusBadgeInfoMessages()
@@ -26,6 +27,9 @@ public partial class MainWindow
         yield return T("Cancelled");
         yield return T("Counting RAW frames and determining duration …");
         yield return T("Counting video frames...");
+        yield return T("Analyzing Scene cuts …");
+        yield return T("Analyzing video scene cuts …");
+        yield return T("Exporting scene cuts …");
         yield return T("Extracting RPU scene cuts …");
         yield return T("Reading RPU scene cuts …");
         yield return T("Analyzing donor video scene cuts …");

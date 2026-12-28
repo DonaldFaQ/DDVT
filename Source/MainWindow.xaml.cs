@@ -550,7 +550,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         string inputExt = input is not null ? Path.GetExtension(input) : ".mkv";
         if (inputExt is not ".mkv" and not ".mp4") inputExt = ".mkv";
         string defaultName = input is not null
-            ? Path.GetFileNameWithoutExtension(input) + "_injected" + inputExt
+            ? Path.GetFileNameWithoutExtension(input) + "_[Injected]" + inputExt
             : "injected.mkv";
 
         var dialog = new SaveFileDialog
@@ -872,6 +872,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void ApplyAnalysisStatus(string status, ref bool rpuStageFailed)
     {
+                if (_activeOperationCount > 0) return;
                 RpuProgressBar.Visibility = Visibility.Visible;
                 GlobalStatus.Visibility = Visibility.Collapsed;
                 if (status.StartsWith("CROPDETECT|START|", StringComparison.Ordinal))
@@ -961,6 +962,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void BeginSharedAnalysisStatus()
     {
+        if (_activeOperationCount > 0) return;
         _rpuStageAbsent = false;
         ClearStatusInformation();
         SetMediaInfoFooterCompleted(false);
@@ -982,6 +984,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void CompleteSharedAnalysisStatus(VideoAnalysisResult? video = null)
     {
+        if (_activeOperationCount > 0) return;
         SetAnalysisStages(3, completed: true, failedStage: video?.RpuInspection == RpuInspection.Failed ? 1 : null, rpuAbsent: video?.RpuInspection == RpuInspection.NotDetected);
         RpuProgressText.Text = string.Empty;
         RpuProgressText.Visibility = Visibility.Collapsed;
@@ -1449,8 +1452,11 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private static string FormatActiveAreaValue(ActiveArea area) => T("Top: {0} px, Bottom: {1} px, Left: {2} px, Right: {3} px", area.Top, area.Bottom, area.Left, area.Right);
 
+    private bool CanShowLetterbox => _activeOperationCount == 0 && _operationCancellation is null && _activeSceneCutDisplays.Count == 0;
+
     private void UpdateActiveAreaVisual(VideoAnalysisResult a, bool refreshManualFields = true)
     {
+        if (_activeOperationCount > 0) return;
         if (a.DetectedAreaValues is not { } area) return;
         if (_currentModule == "Hybrid")
         {
@@ -1505,8 +1511,8 @@ HomePanel.Visibility = Visibility.Collapsed;
         ActiveAreaLeftShade.Visibility = area.Left > 0 ? Visibility.Visible : Visibility.Collapsed;
         ActiveAreaRightShade.Visibility = area.Right > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_showingRenderedAreaPreview) HideMeasuredPreviewShades();
-        ActiveAreaVisualPanel.Visibility = Visibility.Visible;
-        CompletedLetterboxPanel.Visibility = Visibility.Visible;
+        ActiveAreaVisualPanel.Visibility = CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
+        CompletedLetterboxPanel.Visibility = CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
         if (refreshManualFields && _currentModule is "Injector" or "Hybrid") RefreshManualAreaStyle();
     }
 
@@ -1626,7 +1632,7 @@ HomePanel.Visibility = Visibility.Collapsed;
     {
         string input = InputPath.Text.Trim();
         if (!File.Exists(input)) return;
-        string? output = ShowOutputSaveDialog("_[All Scene Cuts].txt", T("Save RPU scene cuts text file as"),
+        string? output = ShowOutputSaveDialog("_[RPU Scene Cuts].txt", T("Save RPU scene cuts text file as"),
             T("Text files (*.txt)") + "|*.txt|" + T("All files") + " (*.*)" + "|*.*", ".txt");
         if (output is null) return;
         await RunMediaInfoActionAsync(T("Exporting scene cuts …"), output,
@@ -2131,7 +2137,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         AnalysisStatusHeaderContent.Visibility = completed && _currentModule is not ("Hybrid" or "Injector" or "Generator")
             ? Visibility.Collapsed : Visibility.Visible;
         AnalysisStagesPanel.Visibility = completed ? Visibility.Collapsed : Visibility.Visible;
-        CompletedLetterboxPanel.Visibility = completed ? Visibility.Visible : Visibility.Collapsed;
+        CompletedLetterboxPanel.Visibility = completed && CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
         RpuProgressText.Visibility = Visibility.Collapsed;
         StatusProgressPanel.Visibility = completed ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -2160,9 +2166,9 @@ HomePanel.Visibility = Visibility.Collapsed;
         AnalysisStatusHeaderContent.Visibility = state.Header;
         AnalysisDetectionStatus.Visibility = _currentModule == "Generator" ? Visibility.Collapsed : state.Detection;
         AnalysisStagesPanel.Visibility = state.Stages;
-        CompletedLetterboxPanel.Visibility = state.Completed;
+        CompletedLetterboxPanel.Visibility = CanShowLetterbox ? state.Completed : Visibility.Collapsed;
         DolbyVisionProfile5Notice.Visibility = state.Profile5Notice;
-        ActiveAreaVisualPanel.Visibility = state.ActiveAreaVisual;
+        ActiveAreaVisualPanel.Visibility = CanShowLetterbox ? state.ActiveAreaVisual : Visibility.Collapsed;
         ActiveAreaMismatchNotice.Visibility = state.ActiveAreaWarning;
         StatusProgressPanel.Visibility = state.ProgressPanel;
         RpuProgressBar.Visibility = state.ProgressBar;
@@ -2512,4 +2518,5 @@ HomePanel.Visibility = Visibility.Collapsed;
     }
 
 }
+
 

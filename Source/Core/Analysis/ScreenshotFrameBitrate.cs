@@ -30,11 +30,6 @@ internal static class ScreenshotFrameBitrate
             {
                 if (!Cache.TryGetValue(key, out task!))
                 {
-                    if (Cache.Count >= 4)
-                    {
-                        var old = Cache.FirstOrDefault(pair => pair.Value.IsCompleted);
-                        if (old.Value is not null) Cache.Remove(old.Key);
-                    }
                     task = Task.Run(() => ReadAsync(probe, key, video));
                     Cache[key] = task;
                 }

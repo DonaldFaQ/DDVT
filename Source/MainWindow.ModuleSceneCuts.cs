@@ -315,16 +315,7 @@ public partial class MainWindow
                                 });
                             return;
                         }
-                        if (OutputFrame(tool, outputEvent.Text) is not long frame) return;
-                        Dispatcher.Invoke(() =>
-                        {
-                            if (!IsCurrentCutInput(inputs)) return;
-                            ShowFfmpegFrame(frame, frames, T("Analyzing RPU …"));
-                            RpuProgressBar.IsIndeterminate = frames <= 0;
-                            if (frames <= 0) return;
-                            RpuProgressBar.Value = Math.Min(99, 100d * frame / frames);
-                            StatusProgressText.Text = $"{RpuProgressBar.Value:0} %";
-                        });
+                        // Extraction uses the tool percentage; FFmpeg frames are shown during video scanning.
                     }
                     runner.OutputReceived += Observe;
                     try { await extractor.ExtractFromContainerAsync(inputs.RpuPath,
@@ -424,3 +415,4 @@ public partial class MainWindow
         }
     }
 }
+

@@ -259,8 +259,10 @@ public partial class MainWindow
                     ? (int)Math.Min(99, value) : -1;
                 if (percent <= last && !frame.HasValue) return;
                 last = Math.Max(last, percent);
-                Display(last, lastFrame, frames);
+                Display(last, tool == "ffmpeg" ? lastFrame : null, tool == "ffmpeg" ? frames : 0);
             }
         };
     }
 }
+
+

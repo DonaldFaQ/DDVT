@@ -262,7 +262,7 @@ public partial class MainWindow
         string outputExt = raw ? ".hevc" : ext;
         if (outputExt is not (".mkv" or ".mp4" or ".hevc")) return;
         bool approved = false;
-        string? output = ShowOutputSaveDialog("_[RPU DELAY FIXED]" + outputExt, T("Correct RPU delay"),
+        string? output = ShowOutputSaveDialog("_[RPU Delay Fixed]" + outputExt, T("Correct RPU delay"),
             "*" + outputExt + "|*" + outputExt, outputExt, value => approved = value);
         if (output is null) return;
         await RunMediaInfoActionsAsync(T("RPU frame delay applied"), output, async (operations, source, destination, token) =>

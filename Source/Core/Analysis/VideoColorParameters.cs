@@ -27,7 +27,6 @@ internal sealed record VideoColorParameters(string? Primaries, string? Transfer,
             var stream = streams[0];
             string? Get(string name) => stream.TryGetProperty(name, out var value) ? value.GetString() : null;
             var colors = new VideoColorParameters(Get("color_primaries"), Get("color_transfer"), Get("color_space"), Get("color_range"));
-            if (Cache.Count > 512) Cache.Clear();
             Cache[key] = colors;
             return colors;
         }

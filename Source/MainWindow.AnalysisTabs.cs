@@ -67,6 +67,7 @@ public partial class MainWindow
             _analysisGroups.Clear();
             if (!_analysisDisplayOwned) return;
             _analysisDisplayOwned = false;
+            if (_activeOperationCount > 0) return;
             // Scene-cut analysis still owns the footer between its individual steps.
             if (IsCurrentModuleSceneCutRunning() || _mediaInfoOperationInProgress) return;
             QueueIdleBadge();

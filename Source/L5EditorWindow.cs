@@ -135,6 +135,7 @@ internal sealed partial class L5EditorWindow : Window
     private string? _frameSource;
     private readonly TextBlock _primaryFileName = new();
     private readonly L5MeasurementMarker _measurementMarker = new();
+    private readonly L5SceneCutTextButton _sceneCutTextButton;
     private readonly L5IndexedPreview _indexedPreview = new();
     private readonly L5ScreenshotWarmup _screenshotWarmup = new();
     private readonly L5IndexedPreview _nativeScreenshotPreview = new();
@@ -272,6 +273,9 @@ internal sealed partial class L5EditorWindow : Window
         System.Windows.Controls.Panel.SetZIndex(screenshotButton, 10);
         pictureLayer.Children.Add(screenshotButton);
         screenshotButton.Click += async (_, _) => await SaveScreenshotAsync(screenshotButton);
+        _sceneCutTextButton = new L5SceneCutTextButton(frames => SetTextSceneCuts(frames, 1));
+        System.Windows.Controls.Panel.SetZIndex(_sceneCutTextButton, 10);
+        pictureLayer.Children.Add(_sceneCutTextButton);
         _comparisonSwitch = CreateComparisonSwitch();
         System.Windows.Controls.Panel.SetZIndex(_comparisonSwitch, 10);
         pictureLayer.Children.Add(_comparisonSwitch);
@@ -484,6 +488,8 @@ internal sealed partial class L5EditorWindow : Window
         primaryColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         primaryColumn.RowDefinitions.Add(new RowDefinition());
         var primaryFileBar = CreateFileNameBar(_primaryFileName);
+        primaryFileBar.HorizontalAlignment = HorizontalAlignment.Left;
+        enclosure.SizeChanged += (_, e) => primaryFileBar.Width = Math.Max(0, e.NewSize.Width);
         primaryFileBar.Visibility = Visibility.Collapsed;
         primaryColumn.Children.Add(primaryFileBar);
         Grid.SetRow(previewHost, 1);
@@ -493,6 +499,8 @@ internal sealed partial class L5EditorWindow : Window
         Grid.SetRow(_primaryScenes, 1);
         primaryColumn.Children.Add(_primaryScenes);
         var referenceColumn = new Grid { Visibility = Visibility.Collapsed };
+        reference.FileNameBar.HorizontalAlignment = HorizontalAlignment.Left;
+        reference.ScreenFrame.SizeChanged += (_, e) => reference.FileNameBar.Width = Math.Max(0, e.NewSize.Width);
         referenceColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         referenceColumn.RowDefinitions.Add(new RowDefinition());
         referenceColumn.Children.Add(reference.FileNameBar);
@@ -532,8 +540,6 @@ internal sealed partial class L5EditorWindow : Window
         bool primaryExpanded = false, referenceExpanded = false;
         double? singleWindowWidth = null;
         bool changingLockLayout = false;
-        double measurementBaseHeight = double.NaN;
-        double measurementInitialOverflow = 0;
         ScrollViewer? editorScroll = null;
         ScrollViewer? measurementRowsScroll = null;
         void UpdateMonitorWidths()
@@ -630,7 +636,7 @@ internal sealed partial class L5EditorWindow : Window
         };
         reference.LockChanged += locked =>
         {
-            double newGap = _hasSecondSource ? (locked ? 5 : 10) : 0;
+            double newGap = _hasSecondSource ? (locked ? 0 : 10) : 0;
             if (!_hasSecondSource) return;
             changingLockLayout = true;
             try
@@ -681,8 +687,7 @@ internal sealed partial class L5EditorWindow : Window
             _rescan!.Visibility = Visibility.Visible;
             _hasSecondSource = visible;
             if (editorScroll is not null)
-                editorScroll.VerticalScrollBarVisibility = visible
-                    ? ScrollBarVisibility.Visible : ScrollBarVisibility.Disabled;
+                editorScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
             if (!visible)
             {
                 monitorRow.Width = double.NaN;
@@ -714,7 +719,7 @@ internal sealed partial class L5EditorWindow : Window
             RefreshFileNames();
             reference.LockControl.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             ConfigureDelayMode();
-            monitorRow.ColumnDefinitions[1].Width = new GridLength(visible ? (reference.IsLocked ? 5 : 10) : 0);
+            monitorRow.ColumnDefinitions[1].Width = new GridLength(visible ? (reference.IsLocked ? 0 : 10) : 0);
             monitorRow.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
             monitorRow.ColumnDefinitions[2].Width = visible ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
             if (visible)
@@ -783,16 +788,6 @@ internal sealed partial class L5EditorWindow : Window
                 {
                     if (_frameClosed || !IsLoaded) return;
                     Top = Math.Clamp(Top, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - ActualHeight));
-                    if (_hasSecondSource && editorScroll is not null)
-                    {
-                        measurementBaseHeight = ActualHeight;
-                        measurementInitialOverflow = Math.Max(0, editorScroll.ExtentHeight - editorScroll.ViewportHeight);
-                    }
-                    else
-                    {
-                        measurementBaseHeight = double.NaN;
-                        if (measurementRowsScroll is not null) measurementRowsScroll.Height = 160;
-                    }
                 }));
             }));
         };
@@ -1237,15 +1232,9 @@ internal sealed partial class L5EditorWindow : Window
         measurementContent.Children.Add(measurementHeader);
         // Keep the measurement area at a stable height. Additional points
         // scroll inside it instead of resizing the monitor row above.
-        measurementRowsScroll = new ScrollViewer { Content = _measurementRows, Height = 160,
+        measurementRowsScroll = new ScrollViewer { Content = _measurementRows, Height = 240,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         measurementContent.Children.Add(measurementRowsScroll);
-        SizeChanged += (_, e) =>
-        {
-            if (!e.HeightChanged || !_hasSecondSource || double.IsNaN(measurementBaseHeight)) return;
-            double gainedHeight = Math.Max(0, e.NewSize.Height - measurementBaseHeight - measurementInitialOverflow);
-            measurementRowsScroll.Height = 160 + gainedHeight;
-        };
         _measurementList.Child = measurementContent;
         _measurementList.BorderBrush = DdvtPalette.Get("PaletteInputBorderDefault");
         _measurementList.BorderThickness = new Thickness(1);
@@ -1429,6 +1418,7 @@ internal sealed partial class L5EditorWindow : Window
     {
         if (_frameSource != path)
         {
+            _sceneCutTextButton.Reset();
             _primaryScenes?.Reset();
             bool firstSource = _frameSource is null;
             if (!firstSource) _initialSingleDelay = 0;
@@ -1445,12 +1435,20 @@ internal sealed partial class L5EditorWindow : Window
         if (_previewVideo.HasDolbyVision) _ = RestoreSceneCacheAsync(path, referencePanel: false);
     }
 
+    internal void SetTextSceneCuts(long[] frames, int monitor)
+    {
+        string? source = monitor == 1 ? _frameSource : _referenceMonitor?.SourcePath;
+        var panel = monitor == 1 ? _primaryScenes : _referenceScenes;
+        if (source is null || panel is null) return;
+        panel.RestoreText(source, frames, frame => NavigateSceneCut(frame, monitor));
+    }
+
     private async Task RestoreSceneCacheAsync(string source, bool referencePanel)
     {
         try
         {
             var cuts = await SessionSceneCutsCache.FindAsync(source, _scanLifetime.Token);
-            if (cuts is not { Length: > 0 } || _frameClosed || _injectorSceneMode && !referencePanel) return;
+            if (cuts is not { Frames.Length: > 0 } || _frameClosed || _injectorSceneMode && !referencePanel) return;
             var panel = referencePanel ? _referenceScenes : _primaryScenes;
             if (panel is null || panel.IsLoading || panel.IsLoadedFor(source)) return;
             if (referencePanel)
@@ -1600,7 +1598,7 @@ internal sealed partial class L5EditorWindow : Window
         RefreshDelay();
     }
 
-    private static ControlTemplate LargeIconHitTemplate()
+    internal static ControlTemplate LargeIconHitTemplate()
     {
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -1715,23 +1713,28 @@ internal sealed partial class L5EditorWindow : Window
         RefreshDelay();
     }
 
+    private long? GetCommonMeasurementDelay()
+    {
+        if (_measurements.Count == 0) return null;
+        long delay = _measurements[0].First - _measurements[0].Second;
+        return _measurements.All(point => point.First - point.Second == delay) ? delay : null;
+    }
     private void RefreshMeasurementList()
     {
         _measurementRows.Children.Clear();
         _measurementArrows.Clear();
         _measurementList.Visibility = _hasSecondSource ? Visibility.Visible : Visibility.Collapsed;
         if (_measurementList.Visibility != Visibility.Visible) return;
-        var delays = _measurements.Select(p => p.First - p.Second).Distinct().ToArray();
-        double listWidth = double.IsFinite(_measurementList.Width) ? _measurementList.Width : _measurementList.ActualWidth;
-        double frameColumnWidth = Math.Max(65, (listWidth - 36 - 180 - 114 - 20) / 3);
+        long? commonDelay = GetCommonMeasurementDelay();
         Grid MakeRow()
         {
             var row = new Grid { Height = 40 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-            for (int i = 0; i < 3; i++)
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(frameColumnWidth), MinWidth = 65 });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 114 });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 80 });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
             return row;
         }
         void AddCell(Grid row, UIElement element, int col)
@@ -1802,7 +1805,7 @@ internal sealed partial class L5EditorWindow : Window
             AddCell(row, FrameLink(point.Second, 2), 3);
             long delay = point.First - point.Second;
             AddCell(row, new TextBlock { Text = delay.ToString("+0;-0;0", CultureInfo.InvariantCulture),
-                Foreground = DdvtPalette.Get(delays.Length > 1 ? "WarningText" : "SuccessText"),
+                Foreground = DdvtPalette.Get(commonDelay.HasValue ? "SuccessText" : "WarningText"),
                 VerticalAlignment = VerticalAlignment.Center }, 4);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var left = MeasurementArrow(T("Show the monitor 2 measurement point on monitor 1"), -1);
@@ -1915,6 +1918,7 @@ internal sealed partial class L5EditorWindow : Window
         return AttachActionPulse(new Button
         {
             Style = (Style)Application.Current.FindResource("DdvtIconButton"),
+            Template = LargeIconHitTemplate(),
             Width = 40, Height = 40, Margin = new Thickness(10, 0, 0, 0),
             Content = symbol, ToolTip = T("Read RPU scene cuts for this monitor.")
         });
@@ -1980,7 +1984,7 @@ internal sealed partial class L5EditorWindow : Window
             {
                 if (path is null) continue;
                 var cuts = await SessionSceneCutsCache.FindAsync(path, _scanLifetime.Token, hdr);
-                if (_frameClosed || _frameSource != source || cuts is not { Length: > 0 }) continue;
+                if (_frameClosed || _frameSource != source || cuts is not { Frames.Length: > 0 }) continue;
                 _primaryScenes?.RestoreCached(source, cuts, frame =>
                     _frameSlider.Value = Math.Clamp(frame + _singleSceneDelay, (long)_frameSlider.Minimum, (long)_frameSlider.Maximum), hdr);
                 button.Visibility = Visibility.Collapsed;
@@ -2225,7 +2229,7 @@ internal sealed partial class L5EditorWindow : Window
             Title = T("Save screenshot"), Filter = T("PNG image (*.png)") + "|*.png",
             DefaultExt = ".png", AddExtension = true, OverwritePrompt = true,
             InitialDirectory = OutputFolderPreference.GetInitialDirectory(source),
-            FileName = System.IO.Path.GetFileNameWithoutExtension(source) + "_(SCREENSHOT)_" + frame.ToString(CultureInfo.InvariantCulture) + ".png"
+            FileName = System.IO.Path.GetFileNameWithoutExtension(source) + "_[Screenshot]_" + frame.ToString(CultureInfo.InvariantCulture) + ".png"
         };
         if (dialog.ShowDialog(owner) != true) return;
         OutputFolderPreference.RememberSelectedPath(dialog.FileName, source);
@@ -2663,6 +2667,29 @@ internal sealed partial class L5EditorWindow : Window
         }
     }
 
+    private static string MeasurementSourceLabel(string? source, VideoAnalysisResult? video)
+    {
+        string name = string.IsNullOrWhiteSpace(source) ? "N/A" : Path.GetFileName(source);
+        if (video is null || !ActiveAreaPreviewService.TryFrameRate(video.FrameRate, out double fps) || fps <= 0)
+            return name + " (FPS: N/A)";
+        string rate = fps.ToString("0.000", CultureInfo.InvariantCulture);
+        var fraction = System.Text.RegularExpressions.Regex.Match(video.FrameRate, @"\b(\d+)\s*/\s*(\d+)\b");
+        string rational = fraction.Success ? fraction.Groups[1].Value + "/" + fraction.Groups[2].Value : "";
+        if (rational.Length == 0)
+        {
+            foreach (var track in video.VideoTracks)
+            {
+                if (!track.Fields.TryGetValue("FrameRate_Num", out var num) ||
+                    !track.Fields.TryGetValue("FrameRate_Den", out var den) ||
+                    !double.TryParse(num, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ||
+                    !double.TryParse(den, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ||
+                    n <= 0 || d <= 0 || Math.Abs(n / d - fps) > 0.001) continue;
+                rational = num + "/" + den;
+                break;
+            }
+        }
+        return name + " (FPS: " + rate + (rational.Length > 0 ? " (" + rational + ")" : "") + " FPS)";
+    }
     private void SaveMeasurements()
     {
         if (!_hasSecondSource || _referenceMonitor is not { } reference) return;
@@ -2671,50 +2698,56 @@ internal sealed partial class L5EditorWindow : Window
         {
             Filter = T("Text files (*.txt)") + "|*.txt",
             DefaultExt = ".txt", AddExtension = true, OverwritePrompt = true,
-            FileName = (string.IsNullOrWhiteSpace(source) ? "Video" : System.IO.Path.GetFileNameWithoutExtension(source)) + "_[L5_Editor_Informations].txt"
+            FileName = (string.IsNullOrWhiteSpace(source) ? "Video" : System.IO.Path.GetFileNameWithoutExtension(source)) + "_[L5 Editor Information].txt"
         };
         dialog.InitialDirectory = OutputFolderPreference.GetInitialDirectory(source ?? "");
         if (dialog.ShowDialog(this) != true) return;
         OutputFolderPreference.RememberSelectedPath(dialog.FileName, source ?? "");
-        bool hasFps = ActiveAreaPreviewService.TryFrameRate(_previewVideo.FrameRate, out double fps);
-        var rows = new List<string[]>
-        {
-            new string[] { "#", T("Note"), T("Monitor 1"), T("Monitor 2"), T("Delay (frames)"), "ms" }
-        };
-        for (int i = 0; i < _measurements.Count; i++)
-        {
-            var point = _measurements[i];
-            long delay = point.First - point.Second;
-            rows.Add([ (i + 1).ToString(CultureInfo.InvariantCulture), point.Note.Replace("\r", " ").Replace("\n", " ").Replace("\t", " "),
-                point.First.ToString(CultureInfo.InvariantCulture), point.Second.ToString(CultureInfo.InvariantCulture),
-                delay.ToString("+0;-0;0", CultureInfo.InvariantCulture),
-                hasFps ? Math.Round(1000.0 * delay / fps, MidpointRounding.AwayFromZero).ToString("+0;-0;0", CultureInfo.InvariantCulture) : "N/A" ]);
-        }
         long currentDelay = _requestedFrame - reference.CurrentFrame;
-        string currentMs = hasFps
-            ? Math.Round(1000.0 * currentDelay / fps, MidpointRounding.AwayFromZero).ToString("+0;-0;0", CultureInfo.InvariantCulture)
-            : "N/A";
-        int[] widths = Enumerable.Range(0, rows[0].Length).Select(c => rows.Max(r => r[c].Length)).ToArray();
-        string Rule(string left, string middle, string right) =>
-            left + string.Join(middle, widths.Select(w => new string('─', w + 2))) + right;
-        string Row(string[] cells, bool header) => "│" + string.Join("│", cells.Select((v, i) =>
-            " " + (header || i == 1 ? v.PadRight(widths[i]) : v.PadLeft(widths[i])) + " ")) + "│";
+        string DelayMilliseconds(VideoAnalysisResult? video)
+        {
+            if (video is null || !ActiveAreaPreviewService.TryFrameRate(video.FrameRate, out double fps) || fps <= 0)
+                return "N/A";
+            return Math.Round(1000.0 * currentDelay / fps, MidpointRounding.AwayFromZero)
+                .ToString("+0;-0;0", CultureInfo.InvariantCulture) + " ms";
+        }
         var lines = new List<string>
         {
             T("Measurement points"), new string('═', 32),
-            T("Monitor 1") + ": " + (source ?? "N/A"),
-            T("Monitor 2") + ": " + (reference.SourcePath ?? "N/A"),
-            "FPS: " + _previewVideo.FrameRate,
-            T("Delay (frames / ms): {0}", currentDelay.ToString("+0;-0;0", CultureInfo.InvariantCulture) + " / " + currentMs + " ms"), ""
+            T("Monitor 1") + ": " + MeasurementSourceLabel(source, _previewVideo),
+            T("Monitor 2") + ": " + MeasurementSourceLabel(reference.SourcePath, reference.Video), ""
         };
+        void AddTwoColumnTable(string firstHeader, string secondHeader, IEnumerable<(string First, string Second)> values)
+        {
+            var entries = values.ToArray();
+            int firstWidth = Math.Max(firstHeader.Length, entries.Select(v => v.First.Length).DefaultIfEmpty(0).Max());
+            int secondWidth = Math.Max(secondHeader.Length, entries.Select(v => v.Second.Length).DefaultIfEmpty(0).Max());
+            string Border(char left, char middle, char right) => left + new string('─', firstWidth + 2) +
+                middle + new string('─', secondWidth + 2) + right;
+            lines.Add(Border('┌', '┬', '┐'));
+            lines.Add("│ " + firstHeader.PadRight(firstWidth) + " │ " + secondHeader.PadRight(secondWidth) + " │");
+            lines.Add(Border('├', '┼', '┤'));
+            foreach (var value in entries)
+                lines.Add("│ " + value.First.PadLeft(firstWidth) + " │ " + value.Second.PadLeft(secondWidth) + " │");
+            lines.Add(Border('└', '┴', '┘'));
+        }
         if (_measurements.Count > 0)
         {
-            lines.Add(Rule("┌", "┬", "┐"));
-            lines.Add(Row(rows[0], true));
-            lines.Add(Rule("├", "┼", "┤"));
-            lines.AddRange(rows.Skip(1).Select(r => Row(r, false)));
-            lines.Add(Rule("└", "┴", "┘"));
+            AddTwoColumnTable(T("Monitor 1"), T("Monitor 2"), _measurements.Select(point =>
+                (point.First.ToString(CultureInfo.InvariantCulture), point.Second.ToString(CultureInfo.InvariantCulture))));
+            for (int i = 0; i < _measurements.Count; i++)
+                if (!string.IsNullOrWhiteSpace(_measurements[i].Note))
+                    lines.Add(T("Note") + " " + (i + 1).ToString(CultureInfo.InvariantCulture) + ": " +
+                        _measurements[i].Note.Replace("\r", " ").Replace("\n", " ").Replace("\t", " "));
         }
+        lines.Add("");
+        lines.Add(T("Delay"));
+        lines.Add("─────");
+        AddTwoColumnTable(T("Parameter"), T("Value"), [
+            (T("Frames"), currentDelay.ToString("+0;-0;0", CultureInfo.InvariantCulture)),
+            (T("Monitor 1") + " (ms)", DelayMilliseconds(_previewVideo)),
+            (T("Monitor 2") + " (ms)", DelayMilliseconds(reference.Video))
+        ]);
         lines.Add("");
         lines.Add(T("Active Area"));
         lines.Add("──");
@@ -2818,7 +2851,11 @@ internal sealed partial class L5EditorWindow : Window
         _delayBox.Text = FormatDelay(currentDelay);
         bool offset = currentDelay != 0;
 
-        _delayBox.Foreground = DdvtPalette.Get(offset ? "WarningText" : "SuccessText");
+        long? commonDelay = GetCommonMeasurementDelay();
+        bool matchesMeasurements = commonDelay == currentDelay;
+        bool hasConflictingMeasurements = _measurements.Count > 0 && !commonDelay.HasValue;
+        _delayBox.Foreground = DdvtPalette.Get(hasConflictingMeasurements || (offset && !matchesMeasurements)
+            ? "WarningText" : "SuccessText");
         UpdateApplyDelayTooltip(offset);
     }
     private void CancelFramePrefetch()
@@ -3379,3 +3416,10 @@ internal sealed class FrameRuler(long totalFrames) : FrameworkElement
         dc.DrawText(endText, new Point(Math.Max(0, width - endText.Width), 6));
     }
 }
+
+
+
+
+
+
+

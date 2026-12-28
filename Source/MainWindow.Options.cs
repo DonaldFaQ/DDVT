@@ -328,31 +328,6 @@ public partial class MainWindow
         DockPanel.SetDock(batchValue, Dock.Right);
         batchRow.Children.Add(batchValue); batchRow.Children.Add(batchSlider);
         batchPanel.Children.Add(batchTitle); batchPanel.Children.Add(batchRow);
-        var cachePanel = new StackPanel { Margin = new Thickness(10,10,10,0) };
-        string cacheHelp = T("Sets the estimated RAM budget for shared video, RPU, Active Area and raw timing results.\nWhen the limit is reached, all cached results are cleared. Running analyses continue and their results can be cached again.\nResults are recalculated when needed after clearing. The estimate excludes the interface and external tools. Default: 256 MB.");
-        var cacheTitle = new TextBlock { Text = T("Analysis cache limit (MB)"), ToolTip = cacheHelp };
-        var cacheValue = new TextBlock { MinWidth = 75, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, ToolTip = cacheHelp };
-        var cacheSlider = new Slider { Minimum = 16, Maximum = 4096, TickFrequency = 16, IsSnapToTickEnabled = true,
-            SmallChange = 16, LargeChange = 256, Margin = new Thickness(0,0,10,0), ToolTip = cacheHelp,
-            Foreground = (System.Windows.Media.Brush)FindResource("Accent") };
-        foreach (var element in new FrameworkElement[] { cacheTitle, cacheValue, cacheSlider })
-        {
-            element.ToolTip = new ToolTip { Content = new TextBlock { Text = cacheHelp, TextWrapping = TextWrapping.Wrap, MaxWidth = 430 } };
-            ToolTipService.SetShowDuration(element, 30000);
-        }
-        cacheSlider.Value = ProcessingSettings.AnalysisCacheLimitMb;
-        cacheValue.Text = ((int)cacheSlider.Value) + " MB";
-        cacheSlider.ValueChanged += (_, e) =>
-        {
-            int limit = (int)e.NewValue;
-            cacheValue.Text = limit + " MB";
-            SaveOption("AnalysisCacheLimitMb", limit);
-            App.VideoSession.SetCacheLimitMb(limit);
-        };
-        var cacheRow = new DockPanel();
-        DockPanel.SetDock(cacheValue, Dock.Right);
-        cacheRow.Children.Add(cacheValue); cacheRow.Children.Add(cacheSlider);
-        cachePanel.Children.Add(cacheTitle); cachePanel.Children.Add(cacheRow);
         var parallelPanel = new StackPanel { Margin = new Thickness(10,10,10,0) };
         string qualityHelp = T("Sets the number of Active Area measurements for MKV and MP4. Fast uses 10, Standard 30 and Accurate 60. RAW streams always use 10. Maximum parallel FFmpeg processes: 10, 15 and 20 respectively.");
         Slider parallelSlider = null!;
@@ -461,7 +436,6 @@ public partial class MainWindow
         ProcessingHeading("Parallel batch processing");
         processingGroup.Children.Add(batchPanel);
         ProcessingHeading("Analysis & memory");
-        processingGroup.Children.Add(cachePanel);
         OptionGroup(analysisGroup, "MediaInfo");
         var translateMediaInfo = new ToggleButton
         {

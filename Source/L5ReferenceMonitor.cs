@@ -72,6 +72,7 @@ internal sealed class L5ReferenceMonitor
     private readonly L5IndexedPreview _nativeScreenshotPreview = new();
     private readonly L5ScreenshotWarmup _screenshotWarmup = new();
     private readonly Button _screenshotButton;
+    private readonly L5SceneCutTextButton _sceneCutTextButton;
     internal Func<string, bool, (L5IndexedPreview Decoder, VideoAnalysisResult Video)?>? SharedDecoder { get; set; }
 
     private async Task<System.Windows.Media.Imaging.BitmapSource?> RenderIndexedAsync(
@@ -208,6 +209,13 @@ internal sealed class L5ReferenceMonitor
         Grid.SetRow(screenshotButton, 1);
         System.Windows.Controls.Panel.SetZIndex(screenshotButton, 10);
         bezel.Children.Add(screenshotButton);
+        _sceneCutTextButton = new L5SceneCutTextButton(frames =>
+        {
+            if (Window.GetWindow(bezel) is L5EditorWindow owner) owner.SetTextSceneCuts(frames, 2);
+        });
+        Grid.SetRow(_sceneCutTextButton, 1);
+        System.Windows.Controls.Panel.SetZIndex(_sceneCutTextButton, 10);
+        bezel.Children.Add(_sceneCutTextButton);
         var rpuButton = L5EditorWindow.CreateRpuSceneButton();
         RpuButton = rpuButton;
         rpuButton.Click += async (_, _) =>
@@ -440,6 +448,7 @@ internal sealed class L5ReferenceMonitor
         _load?.Cancel(); _render?.Cancel(); _timer.Stop();
         if (string.IsNullOrWhiteSpace(path)) { Clear(); return; }
         if (_source == path && _video is not null) return;
+        _sceneCutTextButton.Reset();
         var cts = new CancellationTokenSource(); _load = cts;
         try
         {
@@ -586,6 +595,7 @@ internal sealed class L5ReferenceMonitor
 
     private void Clear()
     {
+        _sceneCutTextButton.Reset();
         _timer.Stop(); _idleTimer.Stop(); _prefetch?.Cancel(); _frames.Clear();
         _indexedPreview.Reset();
         _nativeScreenshotPreview.Reset();

@@ -19,6 +19,9 @@ internal sealed class L5RpuScenePanel : DockPanel
     private readonly ListView _hdrList;
     private readonly TextBlock _hdrHeading, _dvHeading;
     private readonly Border _hdrColumn, _dvColumn;
+    private readonly Border _txtColumn;
+    private readonly ListView _txtList;
+    private bool _hasTxt;
     private bool _hasHdr, _hasDv;
     internal static bool SupportsSceneCuts(VideoAnalysisResult? video) =>
         video is not null && (video.HasDolbyVision || video.HasHdr10Plus);
@@ -43,7 +46,7 @@ internal sealed class L5RpuScenePanel : DockPanel
         _updatingRows = true;
         try
         {
-            foreach (var list in new[] { _list, _hdrList })
+            foreach (var list in new[] { _list, _hdrList, _txtList })
             {
                 var rows = list.Items.Cast<SceneRow>().Select(row => row with { ShowArrows = enabled }).ToArray();
                 list.Items.Clear();
@@ -78,11 +81,13 @@ internal sealed class L5RpuScenePanel : DockPanel
             Math.Max(titleWidth + 16, RowWidth(_list) + arrows + rowPadding));
         _hdrColumn.Width = Math.Ceiling(hdrWidth);
         _dvColumn.Width = Math.Ceiling(dvWidth);
-        _listFrame.Width = (_hasHdr ? _hdrColumn.Width : 0) + (_hasDv ? _dvColumn.Width : 0);
+        _txtColumn.Width = Math.Ceiling(Math.Max(MeasureText("TXT", FontWeights.SemiBold) + 16,
+            RowWidth(_txtList) + arrows + rowPadding));
+        _listFrame.Width = (_hasTxt ? _txtColumn.Width : 0) + (_hasHdr ? _hdrColumn.Width : 0) + (_hasDv ? _dvColumn.Width : 0);
     }
     internal bool IsLoadedFor(string source, bool hdr = false) => _source == source && (hdr ? _hasHdr : _hasDv);
     internal bool IsLoading => _load is not null || _hdrLoad is not null;
-    internal bool HasLoadedScenes => _hasHdr || _hasDv;
+    internal bool HasLoadedScenes => _hasHdr || _hasDv || _hasTxt;
     private Action<long>? _navigate;
     internal Action<long>? ShowOnMonitor1 { get; set; }
     internal Action<long>? ShowOnMonitor2 { get; set; }
@@ -119,14 +124,29 @@ internal sealed class L5RpuScenePanel : DockPanel
         ScrollViewer.SetHorizontalScrollBarVisibility(_hdrList, ScrollBarVisibility.Disabled);
         _hdrHeading = new TextBlock { Text = "HDR10+", FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 8, 8, 4) };
         _dvHeading = new TextBlock { Text = "RPU", FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 8, 8, 4) };
-        var hdrBody = new DockPanel(); SetDock(_hdrHeading, Dock.Top); hdrBody.Children.Add(_hdrHeading); hdrBody.Children.Add(_hdrList);
-        var dvBody = new DockPanel(); SetDock(_dvHeading, Dock.Top); dvBody.Children.Add(_dvHeading); dvBody.Children.Add(_list);
+        var hdrBody = new DockPanel(); SetDock(_hdrHeading, Dock.Top); hdrBody.Children.Add(_hdrHeading);
+        var dvBody = new DockPanel(); SetDock(_dvHeading, Dock.Top); dvBody.Children.Add(_dvHeading);
+        var hdrSave = CreateSaveButton(true);
+        var rpuSave = CreateSaveButton(false);
+        SetDock(hdrSave, Dock.Bottom); hdrBody.Children.Add(hdrSave); hdrBody.Children.Add(_hdrList);
+        SetDock(rpuSave, Dock.Bottom); dvBody.Children.Add(rpuSave); dvBody.Children.Add(_list);
         _hdrColumn = new Border { Child = hdrBody, Visibility = Visibility.Collapsed };
         _dvColumn = new Border { Child = dvBody, Visibility = Visibility.Collapsed };
+        _txtList = new ListView { ItemTemplate = _list.ItemTemplate, Background = _list.Background,
+            Foreground = _list.Foreground, BorderThickness = new Thickness(0), ItemContainerStyle = itemStyle };
+        ScrollViewer.SetVerticalScrollBarVisibility(_txtList, ScrollBarVisibility.Auto);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_txtList, ScrollBarVisibility.Disabled);
+        var txtBody = new DockPanel();
+        var txtHeading = new TextBlock { Text = "TXT", FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 8, 8, 4) };
+        SetDock(txtHeading, Dock.Top); txtBody.Children.Add(txtHeading); txtBody.Children.Add(_txtList);
+        _txtColumn = new Border { Child = txtBody, Visibility = Visibility.Collapsed };
         var columns = new Grid();
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        columns.Children.Add(_hdrColumn); Grid.SetColumn(_dvColumn, 1); columns.Children.Add(_dvColumn);
+        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        columns.Children.Add(_txtColumn);
+        Grid.SetColumn(_hdrColumn, 1); columns.Children.Add(_hdrColumn);
+        Grid.SetColumn(_dvColumn, 2); columns.Children.Add(_dvColumn);
         var body = new DockPanel();
         SetDock(heading, Dock.Top);
         body.Children.Add(heading);
@@ -213,6 +233,10 @@ internal sealed class L5RpuScenePanel : DockPanel
         {
             if (!_updatingRows && _hdrList.SelectedItem is SceneRow row) _navigate?.Invoke(row.Frame);
         };
+        _txtList.SelectionChanged += (_, _) =>
+        {
+            if (!_updatingRows && _txtList.SelectedItem is SceneRow row) _navigate?.Invoke(row.Frame);
+        };
         Unloaded += (_, _) => { _load?.Cancel(); _hdrLoad?.Cancel(); };
     }
 
@@ -225,8 +249,10 @@ internal sealed class L5RpuScenePanel : DockPanel
     }
 
     private void PulseArrow() => _arrow.BeginAnimation(UIElement.OpacityProperty,
-        new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(700))
-        { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        _arrow.IsVisible && _listFrame.Visibility != Visibility.Visible
+            ? new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(700))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }
+            : null);
 
     internal void Reset()
     {
@@ -240,8 +266,9 @@ internal sealed class L5RpuScenePanel : DockPanel
         _toggle.Visibility = Visibility.Collapsed;
         _list.Items.Clear();
         _hdrList.Items.Clear();
-        _hasHdr = _hasDv = false;
-        _hdrColumn.Visibility = _dvColumn.Visibility = Visibility.Collapsed;
+        _txtList.Items.Clear();
+        _hasHdr = _hasDv = _hasTxt = false;
+        _hdrColumn.Visibility = _dvColumn.Visibility = _txtColumn.Visibility = Visibility.Collapsed;
         ScenesChanged?.Invoke();
     }
 
@@ -267,7 +294,7 @@ internal sealed class L5RpuScenePanel : DockPanel
                 progress, load.Token, hdr,
                 !hdr && metadataPath is null ? rpuStreamIndex : null);
             if (load.IsCancellationRequested || (hdr ? _hdrLoad : _load) != load) return;
-            if (cuts.Length == 0) return;
+            if (cuts.Frames.Length == 0) return;
             RestoreCached(source, cuts, navigate, hdr);
         }
         finally
@@ -278,9 +305,12 @@ internal sealed class L5RpuScenePanel : DockPanel
         }
     }
 
-    internal void RestoreCached(string source, long[] cuts, Action<long> navigate, bool hdr = false)
+    private bool _hdrHadZero, _rpuHadZero;
+    internal void RestoreCached(string source, SessionSceneCutsCache.SceneCuts result, Action<long> navigate, bool hdr = false)
     {
+        long[] cuts = result.Frames;
         if (cuts.Length == 0 || (hdr ? _hasHdr : _hasDv)) return;
+        if (hdr) _hdrHadZero = result.HadInitialZero; else _rpuHadZero = result.HadInitialZero;
         bool expanded = _listFrame.Visibility == Visibility.Visible;
         if (expanded) SetExpanded(false);
         _source = source;
@@ -290,13 +320,74 @@ internal sealed class L5RpuScenePanel : DockPanel
             frame => _navigate?.Invoke(frame), frame => ShowOnMonitor1?.Invoke(frame),
             frame => ShowOnMonitor2?.Invoke(frame), _comparisonMode));
         if (hdr) _hasHdr = true; else _hasDv = true;
-        _toggleLabel.Text = _hasDv && _hasHdr ? T("RPU") + " / " + T("HDR10+") : _hasDv ? T("RPU") : T("HDR10+");
+        UpdateFormatLabel();
         _hdrColumn.Visibility = _hasHdr ? Visibility.Visible : Visibility.Collapsed;
         _dvColumn.Visibility = _hasDv ? Visibility.Visible : Visibility.Collapsed;
         UpdateListWidth();
         _toggle.Visibility = Visibility.Visible;
         if (expanded) SetExpanded(true);
         ScenesChanged?.Invoke();
+    }
+
+    internal void RestoreText(string source, long[] cuts, Action<long> navigate)
+    {
+        if (cuts.Length == 0) return;
+        if (_source is not null && _source != source) Reset();
+        _source = source;
+        _navigate = navigate;
+        _txtList.Items.Clear();
+        for (int i = 0; i < cuts.Length; i++) _txtList.Items.Add(new SceneRow(i + 1, cuts[i],
+            frame => _navigate?.Invoke(frame), frame => ShowOnMonitor1?.Invoke(frame),
+            frame => ShowOnMonitor2?.Invoke(frame), _comparisonMode));
+        _hasTxt = true;
+        _txtColumn.Visibility = _toggle.Visibility = Visibility.Visible;
+        UpdateFormatLabel();
+        UpdateListWidth();
+        if (_listFrame.Visibility != Visibility.Visible) SetExpanded(true);
+        ScenesChanged?.Invoke();
+    }
+
+    private void UpdateFormatLabel() => _toggleLabel.Text = string.Join(" / ",
+        new[] { _hasTxt ? "TXT" : null, _hasDv ? T("RPU") : null, _hasHdr ? T("HDR10+") : null }
+            .Where(s => s is not null));
+
+    private Border CreateSaveButton(bool hdr)
+    {
+        var icon = new System.Windows.Shapes.Path
+        {
+            Data = Geometry.Parse("M 4,3 H 17 L 21,7 V 21 H 3 V 3 Z M 7,3 V 10 H 16 V 3 M 7,21 V 14 H 17 V 21"),
+            StrokeThickness = 1.7, Stretch = Stretch.Uniform, Width = 19, Height = 19
+        };
+        icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextMain");
+        var button = new Button { Width = 36, Height = 36, Content = icon,
+            Template = L5EditorWindow.LargeIconHitTemplate(),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            ToolTip = hdr ? T("Save HDR10+ scene cuts as a text file.") : T("Save RPU scene cuts as a text file.") };
+        button.SetResourceReference(FrameworkElement.StyleProperty, "DdvtIconButton");
+        button.Click += (_, _) =>
+        {
+            if (_source is null) return;
+            var frames = GetFrames(hdr);
+            if (frames is null) return;
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = hdr ? T("Save HDR10+ scene cuts as a text file.") : T("Save RPU scene cuts as a text file."),
+                Filter = T("Text files") + "|*.txt", DefaultExt = ".txt", AddExtension = true,
+                FileName = Path.GetFileNameWithoutExtension(_source) + (hdr ? "_[HDR10+ Scene Cuts].txt" : "_[RPU Scene Cuts].txt")
+            };
+            if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+            try
+            {
+                var values = frames.Select(frame => (frame - 1).ToString(CultureInfo.InvariantCulture));
+                if (hdr ? _hdrHadZero : _rpuHadZero) values = new[] { "0" }.Concat(values);
+                File.WriteAllLines(dialog.FileName, values);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ToolMessageDialog.Show(Window.GetWindow(this), ex.Message, T("Scene cuts"), ToolMessageKind.Warning);
+            }
+        };
+        return new Border { Height = 40, Child = button, BorderThickness = new Thickness(0, 1, 0, 0) };
     }
 
     private sealed record SceneRow(int Number, long Frame, Action<long> Navigate, Action<long> Left, Action<long> Right, bool ShowArrows) : INotifyPropertyChanged
@@ -389,7 +480,7 @@ internal sealed class L5RpuScenePanel : DockPanel
         }
     }
 
-    private static async Task<long[]> ReadCutsAsync(string source, VideoAnalysisResult video, CancellationToken token,
+    private static async Task<SessionSceneCutsCache.SceneCuts> ReadCutsAsync(string source, VideoAnalysisResult video, CancellationToken token,
         IProgress<double?>? progress, bool hdr)
     {
         var tools = new ToolLocator();
@@ -415,8 +506,9 @@ internal sealed class L5RpuScenePanel : DockPanel
             }
             var hdrCuts = (await Hdr10PlusSceneCuts.ReadAsync(json, token)).ToList();
             progress?.Report(100);
-            if (hdrCuts.Count > 0 && hdrCuts[0] == 0) hdrCuts.RemoveAt(0);
-            return hdrCuts.Select(frame => checked(frame + 1)).ToArray();
+            bool hadZero = hdrCuts.Count > 0 && hdrCuts[0] == 0;
+            if (hadZero) hdrCuts.RemoveAt(0);
+            return new(hdrCuts.Select(frame => checked(frame + 1)).ToArray(), hadZero);
         }
         using var measured = new DemuxProgress(runner, update =>
         {
@@ -462,8 +554,9 @@ internal sealed class L5RpuScenePanel : DockPanel
         progress?.Report(100);
         string text = await File.ReadAllTextAsync(scenes, token);
         var values = Regex.Matches(text, @"\d+").Select(m => long.Parse(m.Value, CultureInfo.InvariantCulture)).ToList();
-        if (values.Count > 0 && values[0] == 0) values.RemoveAt(0);
+        bool initialZero = values.Count > 0 && values[0] == 0;
+        if (initialZero) values.RemoveAt(0);
         // dovi_tool exports zero-based indices, while the editor displays frame 1 first.
-        return values.Distinct().Order().Select(frame => checked(frame + 1)).ToArray();
+        return new(values.Distinct().Order().Select(frame => checked(frame + 1)).ToArray(), initialZero);
     }
 }

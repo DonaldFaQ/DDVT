@@ -73,10 +73,11 @@
        <Border CornerRadius="6" BorderThickness="0,0,0,1" BorderBrush="#407FB6D0" Margin="2,2,2,1" IsHitTestVisible="False" />
       </Grid>
      </Border>
-     <Button x:Name="ChooseFolder" IsEnabled="False" Grid.Column="1" MinWidth="112" Height="40" VerticalAlignment="Top" Margin="5,5,5,5" Click="ChooseFolder_Click" />
+     <Button x:Name="ChooseFolder" IsEnabled="False" Grid.Column="1" MinWidth="112" Height="40" VerticalAlignment="Top" Margin="5" Click="ChooseFolder_Click" />
     </Grid>
     <TextBlock x:Name="Preview" FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Margin="5,5,5,5" />
    </StackPanel>
   </Border>
  </StackPanel>
 </UserControl>
+

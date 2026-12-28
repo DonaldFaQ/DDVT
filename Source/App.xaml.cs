@@ -56,6 +56,11 @@ public partial class App : Application
         try
         {
             var options = CommandLineOptions.Parse(arguments);
+            if (options.MediaInfo && MainWindowToolsMissing())
+            {
+                window.HandleExternalLaunch(arguments);
+                return;
+            }
             if (options.MediaInfo && options.Error is null && options.Source is { } discSource &&
                 BluRayPlaylists.IsSource(discSource))
             {
@@ -96,6 +101,9 @@ public partial class App : Application
             _launchGate.Release();
         }
     }
+
+    private static bool MainWindowToolsMissing() =>
+        DDVT.Toolset.MainWindow.FindMissingModuleTools("MediaInfo").Length > 0;
     protected override async void OnStartup(StartupEventArgs e)
     {
         if (e.Args.Length > 0 && e.Args[0] == "--ddvt-l5-frame-worker")
@@ -160,7 +168,7 @@ public partial class App : Application
                 T("The DDVT-Toolset log folder could not be created.\n\nDetails:\n{0}", logError),
                 T("Log folder unavailable"), ToolMessageKind.Warning);
         }
-        if (StartupOptions.MediaInfo && StartupOptions.Source is { } discSource && BluRayPlaylists.IsSource(discSource))
+        if (StartupOptions.MediaInfo && !MainWindowToolsMissing() && StartupOptions.Source is { } discSource && BluRayPlaylists.IsSource(discSource))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
@@ -178,7 +186,7 @@ public partial class App : Application
             }
         }
         // Validate command-line MediaInfo sources before creating the main window.
-        if (StartupOptions.MediaInfo && StartupOptions.Source is { } source && !FileInputRules.IsMediaInfoSpecialSource(source))
+        if (StartupOptions.MediaInfo && !MainWindowToolsMissing() && StartupOptions.Source is { } source && !FileInputRules.IsMediaInfoSpecialSource(source))
         {
             try
             {

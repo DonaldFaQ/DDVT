@@ -90,7 +90,7 @@ public partial class ToolMessageWindow : Window
             Filter = T("Text files (*.txt)") + "|*.txt",
             DefaultExt = ".txt",
             AddExtension = true,
-            FileName = "DDVT_commands.txt",
+            FileName = "DDVT Commands.txt",
             OverwritePrompt = false
         };
         if (dialog.ShowDialog(this) != true) return;

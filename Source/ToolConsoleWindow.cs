@@ -88,7 +88,7 @@ internal sealed class ToolConsoleWindow : Window
 
     private void SaveOutput()
     {
-        var dialog = new SaveFileDialog { Filter = "Text (*.txt)|*.txt", DefaultExt = ".txt", FileName = "DDVT-tool-console.txt" };
+        var dialog = new SaveFileDialog { Filter = "Text (*.txt)|*.txt", DefaultExt = ".txt", FileName = "DDVT Tool Console.txt" };
         if (dialog.ShowDialog(this) != true) return;
         try { File.WriteAllText(dialog.FileName, _output.Text); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

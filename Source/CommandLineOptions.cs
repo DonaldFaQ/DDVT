@@ -152,17 +152,19 @@ public partial class MainWindow
             if (options.MediaInfo)
             {
                 _commandLineAnalysisPath = fullPath;
-                // Switch views before setting the path, which can start analysis immediately.
-                EnterCompactMediaInfoView(allowEmpty: true);
-                ShowMediaInfo();
-                _restoringSharedSource = true;
-                try { InputPath.Text = fullPath; }
-                finally { _restoringSharedSource = false; }
-                AfterModuleSwitch(() =>
+                NavigateToModule("MediaInfo", () =>
                 {
-                    if (_currentModule == "MediaInfo" && InputPath.Text.Trim() == fullPath)
-                        QueueSourceValidation(fullPath);
+                    EnterCompactMediaInfoView(allowEmpty: true);
+                    _restoringSharedSource = true;
+                    try { InputPath.Text = fullPath; }
+                    finally { _restoringSharedSource = false; }
+                    AfterModuleSwitch(() =>
+                    {
+                        if (_currentModule == "MediaInfo" && InputPath.Text.Trim() == fullPath)
+                            QueueSourceValidation(fullPath);
+                    });
                 });
+                return;
             }
         }
         if (options.Module is { } module)
@@ -190,8 +192,7 @@ public partial class MainWindow
         }
         if (options.MediaInfo)
         {
-            EnterCompactMediaInfoView(allowEmpty: true);
-            if (_currentModule != "MediaInfo") ShowMediaInfo();
+            NavigateToModule("MediaInfo", () => EnterCompactMediaInfoView(allowEmpty: true));
         }
     }
 }

@@ -18,35 +18,6 @@ public sealed class VideoAnalysisSession
     private readonly Dictionary<AreaKey, AreaFlight> _areaTasks = new();
     private readonly Dictionary<MediaFileIdentity, Task<RpuAnalysis>> _rpuTasks = new();
     private readonly object _gate = new();
-    private long _cacheBytes;
-    private long _cacheLimitBytes = (long)DDVT.Toolset.Core.Settings.ProcessingSettings.AnalysisCacheLimitMb * 1024 * 1024;
-
-    public void SetCacheLimitMb(int limit)
-    {
-        lock (_gate)
-        {
-            _cacheLimitBytes = (long)Math.Clamp(limit, 16, 4096) * 1024 * 1024;
-            TrimCacheIfFull();
-        }
-    }
-
-    // Called with _gate held. In-flight tasks remain available to their callers.
-    private void AccountCachedResult(object value)
-    {
-        _cacheBytes += AnalysisCacheSize.Estimate(value) + 128;
-        TrimCacheIfFull();
-    }
-
-    private void TrimCacheIfFull()
-    {
-        if (_cacheBytes < _cacheLimitBytes) return;
-        _videos.Clear();
-        _areas.Clear();
-        _rpus.Clear();
-        foreach (var key in _rawTiming.Where(entry => entry.Value.IsCompleted).Select(entry => entry.Key).ToArray())
-            _rawTiming.Remove(key);
-        _cacheBytes = 0;
-    }
     public MediaFileIdentity? Source { get; private set; }
     public VideoAnalysisResult? Result { get; private set; }
 
@@ -111,7 +82,6 @@ public sealed class VideoAnalysisSession
             lock (_gate)
             {
                 _videos[source] = value;
-                AccountCachedResult(value);
             }
             return value;
         }
@@ -142,7 +112,7 @@ public sealed class VideoAnalysisSession
         {
             var result = await analyze();
             if (source != await _files.CreateAsync(path)) throw new IOException(T("Source changed during analysis."));
-            lock (_gate) { _rpus[source] = result; AccountCachedResult(result); }
+            lock (_gate) { _rpus[source] = result; }
             return result;
         }
     }
@@ -166,8 +136,7 @@ public sealed class VideoAnalysisSession
                     lock (_gate)
                     {
                         if (_rawTiming.GetValueOrDefault(key) != completed) return;
-                        if (completed.IsCompletedSuccessfully) AccountCachedResult(completed.Result);
-                        else _rawTiming.Remove(key);
+                        if (!completed.IsCompletedSuccessfully) _rawTiming.Remove(key);
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
@@ -242,7 +211,6 @@ public sealed class VideoAnalysisSession
             lock (_gate)
             {
                 _areas[key] = value;
-                AccountCachedResult(value);
                 if (Equals(Source, source) && Result is { } video && video.DurationSeconds == duration && rawFrameCount is null && key.Quality == DDVT.Toolset.Core.Settings.ProcessingSettings.ActiveAreaQuality)
                     Result = WithMeasuredArea(video, value);
             }

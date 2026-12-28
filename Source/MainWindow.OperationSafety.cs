@@ -184,6 +184,8 @@ public partial class MainWindow
         var input = InputPath.Text;
         var source = new CancellationTokenSource();
         _operationCancellation = source;
+        CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
+        ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
         CancelOperationButton.Content = "■  " + T("Cancel");
         CancelOperationButton.Visibility = Visibility.Visible;
         CancelOperationButton.IsEnabled = true;
@@ -222,3 +224,4 @@ public partial class MainWindow
         SetMediaInfoProgressBadge(T("Cancelling …"));
     }
 }
+

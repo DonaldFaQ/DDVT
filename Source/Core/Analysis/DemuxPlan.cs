@@ -69,7 +69,7 @@ public sealed record DemuxOptions(bool Bl = false, bool El = false, bool Rpu = f
             ((RemoveHdr || ExtractHdr) && !source.Hdr10Plus) || (RemoveHdr && !Bl) ||
             (SkipValidation && !ExtractHdr) || (Cm29 && !Generate))
             throw new DemuxException(DemuxError.Options);
-        if (Bl) names["bl"] = stem + (RemoveHdr ? "_[BL no HDR10+].hevc" : "_[BL].hevc");
+        if (Bl) names["bl"] = stem + (RemoveHdr ? "_[BL without HDR10+].hevc" : "_[BL].hevc");
         if (El) names["el"] = stem + "_[EL].hevc";
         if (Rpu)
         {

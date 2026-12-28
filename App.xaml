@@ -266,6 +266,7 @@
    </Setter>
   </Style>
   <Style TargetType="Button">
+   <Setter Property="Margin" Value="5" />
    <Setter Property="Height" Value="40" />
    <Setter Property="Foreground" Value="{DynamicResource PaletteButtonTextPrimary}" />
    <Setter Property="Background" Value="{DynamicResource PaletteButtonBackground}" />
@@ -1085,6 +1086,7 @@
 </ResourceDictionary>
  </Application.Resources>
 </Application>
+
 
 
 

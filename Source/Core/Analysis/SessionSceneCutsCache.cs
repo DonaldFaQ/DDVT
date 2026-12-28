@@ -3,11 +3,12 @@ namespace DDVT.Toolset.Core.Analysis;
 /// <summary>Shares the L5 RPU scene-cut export between monitors for an unchanged source.</summary>
 internal static class SessionSceneCutsCache
 {
+    internal sealed record SceneCuts(long[] Frames, bool HadInitialZero);
     private sealed class Flight
     {
         internal readonly CancellationTokenSource Cancellation = new();
         internal readonly Dictionary<Guid, IProgress<double?>> Listeners = new();
-        internal Task<long[]> Task = null!;
+        internal Task<SceneCuts> Task = null!;
         internal int Waiters;
         internal double? LastProgress;
         internal bool HasProgress;
@@ -22,17 +23,24 @@ internal static class SessionSceneCutsCache
     private static readonly Dictionary<(MediaFileIdentity Source, bool Hdr, int? Stream), Flight> Flights = new();
     private static readonly MediaFileIdentityProvider Identity = new();
 
-    internal static async Task<long[]?> FindAsync(string path, CancellationToken token = default, bool hdr = false)
+    internal static async Task<SceneCuts?> FindAsync(string path, CancellationToken token = default, bool hdr = false)
     {
         var source = await Identity.CreateAsync(path, token);
         var key = source with { FullPath = source.FullPath.ToUpperInvariant() };
         lock (Gate)
-            return Flights.TryGetValue((key, hdr, null), out var flight) && flight.Task.IsCompletedSuccessfully
-                ? flight.Task.Result : null;
+        {
+            if (Flights.TryGetValue((key, hdr, null), out var direct) && direct.Task.IsCompletedSuccessfully)
+                return direct.Task.Result;
+            // A selected RPU stream uses its stream index in the cache key.
+            // Restore it when there is exactly one completed result for this source.
+            var matches = Flights.Where(pair => pair.Key.Source == key && pair.Key.Hdr == hdr &&
+                pair.Value.Task.IsCompletedSuccessfully).Select(pair => pair.Value).ToArray();
+            return matches.Length == 1 ? matches[0].Task.Result : null;
+        }
     }
 
-    internal static async Task<long[]> GetAsync(string path,
-        Func<CancellationToken, IProgress<double?>, Task<long[]>> read,
+    internal static async Task<SceneCuts> GetAsync(string path,
+        Func<CancellationToken, IProgress<double?>, Task<SceneCuts>> read,
         IProgress<double?>? progress, CancellationToken token, bool hdr = false, int? streamIndex = null)
     {
         var source = await Identity.CreateAsync(path, token);
@@ -47,7 +55,7 @@ internal static class SessionSceneCutsCache
                 Flights[key] = flight;
                 var current = flight;
                 current.Task = RunAsync(current);
-                async Task<long[]> RunAsync(Flight active)
+                async Task<SceneCuts> RunAsync(Flight active)
                 {
                     var result = await read(active.Cancellation.Token, new Relay(value =>
                     {

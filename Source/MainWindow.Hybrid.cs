@@ -24,8 +24,10 @@ public partial class MainWindow
         HybridDvMode.SelectedItem is System.Windows.Controls.ComboBoxItem { Tag: DvChoice choice }
         ? choice : DvChoice.Off;
     private bool EditDv => SelectedDv is DvChoice.Import or DvChoice.GenerateSource or DvChoice.GenerateDonor;
-    private bool HasHybridAction => SelectedDv != DvChoice.Off || (HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Video.HasDolbyVision) : _hybridVideo?.HasDolbyVision == true) ||
-        SourceHasHdr || UseDonorHdr || HybridBatchMode && HybridHdr.IsChecked == true;
+    private bool HasHybridAction => (!HybridBatchMode && _hybridVideo is not null) ||
+        SelectedDv != DvChoice.Off || (HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Video.HasDolbyVision) : _hybridVideo?.HasDolbyVision == true) ||
+        SourceHasHdr || UseDonorHdr || HybridMux.IsChecked == true ||
+        HybridBatchMode && HybridHdr.IsChecked == true;
     private bool SourceHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Hdr10Plus) : _hybridVideo?.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase) == true;
     private bool DonorHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Donor?.Hdr10Plus == true) : _hybridDonor?.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -187,6 +189,12 @@ public partial class MainWindow
             SetInputWarning(!File.Exists(input) ? SourceInputWarning : !File.Exists(donor) && donor.Length > 0 ? HybridSourceWarning : HybridOutputWarning, T("Please select a supported input ({0}).", "MKV / MP4"));
             return;
         }
+        if (HybridAreaEnabled.IsChecked == true && HybridAreaMode.SelectedIndex == 0 &&
+            _hybridVideo.DetectedAreaValues is null)
+        {
+            SetInputWarning(SourceInputWarning, T("Source Active Area analysis is not available."));
+            return;
+        }
         int delay = 0;
         if (HybridDelayEnabled.IsChecked == true)
             int.TryParse(HybridDelay.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out delay);
@@ -241,6 +249,9 @@ public partial class MainWindow
     private async Task RunHybridFileAsync(string input, string donor, string output,
         VideoAnalysisResult sourceVideo, VideoAnalysisResult? donorVideo, int delay, CancellationToken token, bool overwrite, HybridPair? pair = null, Action<string>? logStep = null, Action<string, string>? logReset = null, HybridPairPlan? plan = null, Action<string>? stage = null, Action<double?>? progress = null)
     {
+        if (plan is null && HybridAreaEnabled.IsChecked == true && HybridAreaMode.SelectedIndex == 0 &&
+            sourceVideo.DetectedAreaValues is null)
+            throw new InvalidOperationException(T("Source Active Area analysis is not available."));
         using var temp = TempArtifactRegistry.BeginOperation();
         var tools = new ToolLocator();
         var runner = new ProcessRunner(plan is null ? null : new DDVT.Toolset.Core.Analysis.AnalysisDebugLog(input, "Hybrid", "Processing")) { CaptureFileToolProgress = true, ReportFfmpegProgress = true };
@@ -625,5 +636,6 @@ public partial class MainWindow
         UpdateHybridAvailability();
     }
 }
+
 
 

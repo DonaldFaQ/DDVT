@@ -97,7 +97,7 @@ public partial class MainWindow
             _hybridDonor?.RpuActiveAreaValues is { } hybridRpu)
         {
             var detected = _hybridVideo?.DetectedAreaValues;
-            RenderHybridRpuArea(DisplayedRpuArea(hybridRpu, detected)!, detected);
+            RenderHybridRpuArea(hybridRpu, detected);
             UpdateMkvToMp4SourceFrame();
         }
     }
@@ -174,6 +174,7 @@ return (mismatch, entered.All(v => v.HasValue)
         ActiveAreaMismatchNotice.Text = T("⚠ Manual Active Area differs from the reference values.");
         ActiveAreaMismatchNotice.Foreground = orange;
         ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed;
-        CompletedLetterboxPanel.Visibility = Visibility.Visible;
+        CompletedLetterboxPanel.Visibility = CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
     }
 }
+

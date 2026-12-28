@@ -66,6 +66,7 @@ internal sealed class L5IndexedPreview : IDisposable
     private readonly object _state = new();
     private Process? _worker;
     private TempOperation? _temp;
+    private LsmashIndexCache.Lease? _indexLease;
     private string? _key, _failedKey;
     private readonly Dictionary<(string Source, long Frame, bool Quality), BitmapSource> _frames = new();
     private readonly Dictionary<(string Source, long Frame, bool Quality), BitmapSource> _nativeFrames = new();
@@ -125,7 +126,9 @@ internal sealed class L5IndexedPreview : IDisposable
                 if (!File.Exists(dll) || !File.Exists(plugin)) { _failedKey = key; return null; }
                 _temp = TempArtifactRegistry.BeginOperation();
                 string script = Path.Combine(_temp.DirectoryPath, "monitor.avs");
-                string index = Path.Combine(_temp.DirectoryPath, "source.lwi");
+                int? indexStream = video.SelectedVideoStreamIndex ?? video.StreamLayout?.BaseLayerIndex;
+                _indexLease = LsmashIndexCache.Acquire(source, indexStream, "preview-" + nativeResolution + "-" + thumbnail);
+                string index = _indexLease.Path;
                 static string Quote(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
                 bool hlg = video.DetectedFormat.Contains("HLG", StringComparison.OrdinalIgnoreCase);
                 bool hdr = !ActiveAreaPreviewService.IsDolbyVisionProfile5(video) &&
@@ -208,7 +211,7 @@ internal sealed class L5IndexedPreview : IDisposable
         }
     }
 
-    private void CloseWorker()
+    private void CloseWorker(bool sourceChanged = false)
     {
         if (_worker is not null)
         {
@@ -216,6 +219,7 @@ internal sealed class L5IndexedPreview : IDisposable
             catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
             _worker.Dispose(); _worker = null;
         }
+        _indexLease?.Release(sourceChanged); _indexLease = null;
         _temp?.Dispose(); _temp = null; _key = null;
     }
 
@@ -405,3 +409,6 @@ internal static class L5AviSynthWorker
         return (byte)Math.Clamp((int)Math.Round(s*255), 0, 255);
     }
 }
+
+
+

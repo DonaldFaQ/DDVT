@@ -23,17 +23,21 @@ public partial class MainWindow
         ["MKVtoMP4"] = ["ffprobe.exe", "ffmpeg.exe", "mkvextract.exe"]
     };
 
+    internal static string[] FindMissingModuleTools(string key, bool generatorHdrMode = false)
+    {
+        if (!ModuleTools.TryGetValue(key, out var required)) return [];
+        if (key == "Generator" && generatorHdrMode) required = ["ffprobe.exe", "ffmpeg.exe", "hdr_analyzer_mvp.exe"];
+        var locator = new ToolLocator();
+        return required.Where(name => locator.Find(name) is null).ToArray();
+    }
+
     private void NavigateToModule(string key, Action? afterNavigation = null)
     {
         if (_missingToolNoticeOpen) return;
         SaveModulePositions();
-        if (ModuleTools.TryGetValue(key, out var required))
+        var missing = FindMissingModuleTools(key, GeneratorHdrMode);
+        if (missing.Length > 0)
         {
-            if (key == "Generator" && GeneratorHdrMode) required = ["ffprobe.exe", "ffmpeg.exe", "hdr_analyzer_mvp.exe"];
-            var locator = new ToolLocator();
-            var missing = required.Where(name => locator.Find(name) is null).ToArray();
-            if (missing.Length > 0)
-            {
                 _missingToolNoticeOpen = true;
                 try
                 {
@@ -49,7 +53,6 @@ public partial class MainWindow
                 }
                 finally { _missingToolNoticeOpen = false; }
                 return;
-            }
         }
         TransitionStatusContent(() =>
         {
