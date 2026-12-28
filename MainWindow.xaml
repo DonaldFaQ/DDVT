@@ -580,18 +580,18 @@
 <local:OffsetStackPanel x:Name="RemovalPanel" Visibility="Collapsed" Style="{StaticResource DdvtModuleBaseLayout}"><Border Style="{StaticResource DdvtModuleSection}" Margin="0,5,5,5" Padding="5,5,5,5" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=local:OffsetStackPanel}, Converter={StaticResource HybridInputWidthConverter}, ConverterParameter=15}"><StackPanel>
           
           <UniformGrid x:Name="Mp4Options" Rows="1" Margin="0,0,0,0" Visibility="Collapsed">
-           <Border Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8"><StackPanel>
+           <StackPanel>
             <StackPanel.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></StackPanel.Resources>
             <ToggleButton x:Name="ConvertAudio" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" />
-            <ComboBox x:Name="Mp4Audio" Style="{StaticResource DdvtComboBox}" Margin="0,5,0,5" SelectedIndex="0" Visibility="{Binding IsChecked,ElementName=ConvertAudio,Converter={StaticResource BoolVisibility}}">
+            <ComboBox x:Name="Mp4Audio" Style="{StaticResource DdvtComboBox}" Margin="5,5,5,5" SelectedIndex="0" Visibility="{Binding IsChecked,ElementName=ConvertAudio,Converter={StaticResource BoolVisibility}}">
              <ComboBoxItem Content="E-AC-3 · 640 kb/s" /><ComboBoxItem Content="AC-3 · 640 kb/s" /><ComboBoxItem Content="AAC · HQ" />
             </ComboBox>
-           </StackPanel></Border>
-           <Border x:Name="FakeProfileOptions" Visibility="Collapsed" Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8" VerticalAlignment="Top"><ToggleButton x:Name="FakeProfile" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" /></Border>
-           <Border x:Name="Profile7TrackOptions" Visibility="Collapsed" Margin="5,0" Background="{DynamicResource ThemeBrush_0A1D2E}" CornerRadius="8" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+           </StackPanel>
+           <StackPanel x:Name="FakeProfileOptions" Visibility="Collapsed" VerticalAlignment="Top"><ToggleButton x:Name="FakeProfile" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" /></StackPanel>
+           <StackPanel x:Name="Profile7TrackOptions" Visibility="Collapsed" VerticalAlignment="Top">
             
             <ToggleButton x:Name="Profile7TrackLayout" Height="40" Margin="5,5,5,5" Style="{StaticResource Rocker}" IsChecked="False" />
-           </Border>
+           </StackPanel>
           </UniformGrid>
           <UniformGrid x:Name="RemovalOptions" Rows="1" Margin="0,0,0,0">
            <ToggleButton Height="40" x:Name="RemoveHdr" Style="{StaticResource Rocker}" Margin="5,5,5,5" Click="RemovalOption_Click" />
