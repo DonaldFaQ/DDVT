@@ -1,0 +1,1017 @@
+{
+  "labels": {
+    "sources": {
+      "en": "Further reading",
+      "de": "Weiterführende Quellen"
+    },
+    "deName": {
+      "en": "German term",
+      "de": "Deutscher Begriff"
+    },
+    "heading": {
+      "en": "Technical glossary",
+      "de": "Fachbegriffe"
+    },
+    "de": {
+      "en": "German explanation",
+      "de": "Deutsche Erklärung"
+    },
+    "en": {
+      "en": "English explanation",
+      "de": "Englische Erklärung"
+    },
+    "search": {
+      "en": "Search terms in English or German",
+      "de": "Begriffe auf Deutsch oder Englisch suchen"
+    },
+    "enName": {
+      "en": "English term",
+      "de": "Englischer Begriff"
+    }
+  },
+  "entries": [
+    {
+      "key": "Dolby Vision",
+      "aliases": [
+        "Dolby Vision"
+      ],
+      "en": "Dynamic HDR format with metadata for display adaptation.",
+      "de": "Dynamisches HDR-Format mit Metadaten zur Anpassung an die Anzeige.",
+      "enName": "Dolby Vision",
+      "deName": "Dolby Vision"
+    },
+    {
+      "key": "HDR10+",
+      "aliases": [
+        "HDR10+"
+      ],
+      "en": "Dynamic HDR format using scene-based metadata based on SMPTE ST 2094-40.",
+      "de": "Dynamisches HDR-Format mit szenenbezogenen Metadaten nach SMPTE ST 2094-40.",
+      "enName": "HDR10+",
+      "deName": "HDR10+"
+    },
+    {
+      "key": "HDR10",
+      "aliases": [
+        "HDR10"
+      ],
+      "en": "HDR format commonly using PQ and static mastering metadata.",
+      "de": "HDR-Format, das üblicherweise PQ und statische Mastering-Metadaten nutzt.",
+      "enName": "HDR10",
+      "deName": "HDR10"
+    },
+    {
+      "key": "HDR",
+      "aliases": [
+        "HDR"
+      ],
+      "en": "High dynamic range describes an extended range of image luminance.",
+      "de": "High Dynamic Range bezeichnet einen erweiterten Helligkeitsumfang des Bildes.",
+      "enName": "HDR",
+      "deName": "Hoher Dynamikumfang"
+    },
+    {
+      "key": "SDR",
+      "aliases": [
+        "SDR"
+      ],
+      "en": "Standard dynamic range, commonly used for conventional video displays.",
+      "de": "Standard Dynamic Range für den üblichen Helligkeitsumfang von Videobildern.",
+      "enName": "SDR",
+      "deName": "Standard-Dynamikumfang"
+    },
+    {
+      "key": "HLG",
+      "aliases": [
+        "HLG"
+      ],
+      "en": "Hybrid Log-Gamma is an HDR transfer function designed for broadcast workflows.",
+      "de": "Hybrid Log-Gamma ist eine HDR-Übertragungsfunktion für Rundfunkabläufe.",
+      "enName": "HLG",
+      "deName": "Hybrid Log-Gamma"
+    },
+    {
+      "key": "PQ",
+      "aliases": [
+        "PQ"
+      ],
+      "en": "Perceptual Quantizer is the transfer function specified by SMPTE ST 2084.",
+      "de": "Perceptual Quantizer ist die in SMPTE ST 2084 definierte Übertragungsfunktion.",
+      "enName": "PQ",
+      "deName": "Perzeptiver Quantisierer"
+    },
+    {
+      "key": "IPT-PQ-C2",
+      "aliases": [
+        "IPT-PQ-C2"
+      ],
+      "en": "Color representation associated with Dolby Vision Profile 5; it requires appropriate processing for normal display.",
+      "de": "Farbdarstellung bei Dolby Vision Profil 5, die für eine normale Anzeige entsprechend verarbeitet werden muss.",
+      "enName": "IPT-PQ-C2",
+      "deName": "IPT-PQ-C2"
+    },
+    {
+      "key": "RPU",
+      "aliases": [
+        "RPU"
+      ],
+      "en": "Reference Processing Unit metadata carries Dolby Vision processing information for pictures.",
+      "de": "Die Reference Processing Unit enthält Dolby-Vision-Verarbeitungsmetadaten für Bilder.",
+      "enName": "RPU",
+      "deName": "Referenzverarbeitungseinheit"
+    },
+    {
+      "key": "Active Area",
+      "aliases": [
+        "Active Area",
+        "Aktive Bildfläche"
+      ],
+      "en": "The picture region inside the frame. Dolby Vision L5 represents its boundaries as pixel offsets.",
+      "de": "Der Bildbereich innerhalb des Frames. Dolby Vision L5 beschreibt seine Grenzen durch Pixelabstände.",
+      "enName": "Active Area",
+      "deName": "Aktiver Bildbereich"
+    },
+    {
+      "key": "L5",
+      "aliases": [
+        "L5",
+        "Level 5"
+      ],
+      "en": "Dolby Vision metadata level containing active-area offsets.",
+      "de": "Dolby-Vision-Metadatenebene mit den Randabständen der aktiven Bildfläche.",
+      "enName": "L5",
+      "deName": "L5"
+    },
+    {
+      "key": "Level 1",
+      "aliases": [
+        "L1",
+        "Level 1"
+      ],
+      "en": "Dolby Vision metadata level containing picture brightness statistics.",
+      "de": "Dolby-Vision-Metadatenebene mit Helligkeitsstatistiken des Bildes.",
+      "enName": "Level 1",
+      "deName": "Ebene 1"
+    },
+    {
+      "key": "Level 2",
+      "aliases": [
+        "L2",
+        "Level 2"
+      ],
+      "en": "Dolby Vision metadata level used for display-targeted trim information in relevant workflows.",
+      "de": "Dolby-Vision-Metadatenebene für an Zielanzeigen angepasste Trim-Informationen in entsprechenden Abläufen.",
+      "enName": "Level 2",
+      "deName": "Ebene 2"
+    },
+    {
+      "key": "Level 6",
+      "aliases": [
+        "L6",
+        "Level 6"
+      ],
+      "en": "Dolby Vision metadata level containing HDR10-related static metadata fields.",
+      "de": "Dolby-Vision-Metadatenebene mit Feldern für HDR10-bezogene statische Metadaten.",
+      "enName": "Level 6",
+      "deName": "Ebene 6"
+    },
+    {
+      "key": "Profile 5",
+      "aliases": [
+        "Profile 5",
+        "Profil 5"
+      ],
+      "en": "Dolby Vision profile without an HDR10-compatible base layer. A suitable transform is needed for conventional display.",
+      "de": "Dolby-Vision-Profil ohne HDR10-kompatiblen Base Layer. Für die übliche Anzeige ist eine passende Umrechnung nötig.",
+      "enName": "Profile 5",
+      "deName": "Profil 5"
+    },
+    {
+      "key": "Profile 7",
+      "aliases": [
+        "Profile 7",
+        "Profil 7"
+      ],
+      "en": "Dolby Vision profile used on UHD Blu-ray with a base layer and enhancement-layer structure.",
+      "de": "Dolby-Vision-Profil für UHD-Blu-ray mit Base Layer und Enhancement-Layer-Struktur.",
+      "enName": "Profile 7",
+      "deName": "Profil 7"
+    },
+    {
+      "key": "Profile 8",
+      "aliases": [
+        "Profile 8",
+        "Profil 8"
+      ],
+      "en": "Dolby Vision profile family with a single video layer and RPU; compatibility depends on the variant.",
+      "de": "Dolby-Vision-Profilfamilie mit einer Videoebene und RPU. Die Kompatibilität hängt von der Variante ab.",
+      "enName": "Profile 8",
+      "deName": "Profil 8"
+    },
+    {
+      "key": "Base Layer",
+      "aliases": [
+        "BL",
+        "Base Layer"
+      ],
+      "en": "The base video layer of a layered bitstream.",
+      "de": "Die Basisvideoebene eines mehrschichtigen Bitstreams.",
+      "enName": "Base Layer",
+      "deName": "Basisebene"
+    },
+    {
+      "key": "Enhancement Layer",
+      "aliases": [
+        "EL",
+        "Enhancement Layer"
+      ],
+      "en": "An additional layer carrying enhancement information in a layered Dolby Vision stream.",
+      "de": "Zusätzliche Ebene mit Erweiterungsinformationen in einem geschichteten Dolby-Vision-Stream.",
+      "enName": "Enhancement Layer",
+      "deName": "Erweiterungsebene"
+    },
+    {
+      "key": "FEL",
+      "aliases": [
+        "FEL"
+      ],
+      "en": "Full Enhancement Layer, a Profile 7 enhancement-layer variant carrying residual picture information.",
+      "de": "Full Enhancement Layer, eine Profil-7-Variante mit zusätzlichen Bildresidualinformationen.",
+      "enName": "FEL",
+      "deName": "Vollständige Erweiterungsebene"
+    },
+    {
+      "key": "MEL",
+      "aliases": [
+        "MEL"
+      ],
+      "en": "Minimal Enhancement Layer, a Profile 7 variant with minimal enhancement data.",
+      "de": "Minimal Enhancement Layer, eine Profil-7-Variante mit minimalen Erweiterungsdaten.",
+      "enName": "MEL",
+      "deName": "Minimale Erweiterungsebene"
+    },
+    {
+      "key": "Metadata",
+      "aliases": [
+        "Metadata",
+        "Metadaten"
+      ],
+      "en": "Information describing media or guiding processing, separate from the picture samples themselves.",
+      "de": "Informationen zur Beschreibung oder Verarbeitung von Medien, getrennt von den eigentlichen Bildwerten.",
+      "enName": "Metadata",
+      "deName": "Metadaten"
+    },
+    {
+      "key": "Dynamic metadata",
+      "aliases": [
+        "Dynamic metadata",
+        "Dynamische Metadaten"
+      ],
+      "en": "Metadata that may change from scene to scene or frame to frame.",
+      "de": "Metadaten, die sich zwischen Szenen oder einzelnen Frames ändern können.",
+      "enName": "Dynamic metadata",
+      "deName": "Dynamische Metadaten"
+    },
+    {
+      "key": "Static metadata",
+      "aliases": [
+        "Static metadata",
+        "Statische Metadaten"
+      ],
+      "en": "Metadata that applies across a sequence rather than changing per scene.",
+      "de": "Metadaten, die für eine Bildfolge gelten und sich nicht je Szene ändern.",
+      "enName": "Static metadata",
+      "deName": "Statische Metadaten"
+    },
+    {
+      "key": "Scene cuts",
+      "aliases": [
+        "Scene cuts",
+        "Scene-Cuts",
+        "Szenenwechsel"
+      ],
+      "en": "Positions where a scene changes. Metadata scene boundaries may be compared with visual cuts to estimate alignment.",
+      "de": "Positionen von Szenenwechseln. Metadaten- und Bildwechsel lassen sich zur Bestimmung des Versatzes vergleichen.",
+      "enName": "Scene cuts",
+      "deName": "Szenenwechsel"
+    },
+    {
+      "key": "Delay",
+      "aliases": [
+        "Delay",
+        "Frame delay",
+        "Frame-Delay"
+      ],
+      "en": "In the L5 Editor, monitor 1 frame minus monitor 2 frame. A negative value means monitor 2 is later.",
+      "de": "Im L5-Editor Frame von Monitor 1 minus Frame von Monitor 2. Ein negativer Wert bedeutet eine spätere Position auf Monitor 2.",
+      "enName": "Delay",
+      "deName": "Versatz"
+    },
+    {
+      "key": "Frame",
+      "aliases": [
+        "Frame",
+        "Frames",
+        "Einzelbild"
+      ],
+      "en": "One picture in a video sequence. Frame numbers identify positions in the sequence.",
+      "de": "Ein Bild einer Videosequenz. Framenummern bezeichnen Positionen in der Bildfolge.",
+      "enName": "Frame",
+      "deName": "Einzelbild"
+    },
+    {
+      "key": "Frame rate",
+      "aliases": [
+        "FPS",
+        "Frame rate",
+        "Bildrate",
+        "Framerate"
+      ],
+      "en": "Number of pictures per second, sometimes expressed as a fraction such as 24000/1001.",
+      "de": "Anzahl der Bilder pro Sekunde, teilweise als Bruch wie 24000/1001 angegeben.",
+      "enName": "Frame rate",
+      "deName": "Bildrate"
+    },
+    {
+      "key": "Bitrate",
+      "aliases": [
+        "Bitrate",
+        "Bit rate"
+      ],
+      "en": "Amount of encoded data per second. A frame-derived estimate can vary with picture size in the compressed stream.",
+      "de": "Menge kodierter Daten pro Sekunde. Eine aus der Framegröße geschätzte Bitrate kann je Bild schwanken.",
+      "enName": "Bitrate",
+      "deName": "Bitrate"
+    },
+    {
+      "key": "Resolution",
+      "aliases": [
+        "Resolution",
+        "Auflösung"
+      ],
+      "en": "Picture dimensions in pixels, usually width by height.",
+      "de": "Bildabmessungen in Pixeln, üblicherweise Breite mal Höhe.",
+      "enName": "Resolution",
+      "deName": "Auflösung"
+    },
+    {
+      "key": "Pixel",
+      "aliases": [
+        "Pixel",
+        "Pixels"
+      ],
+      "en": "A sample position in a raster image.",
+      "de": "Eine Abtastposition in einem Rasterbild.",
+      "enName": "Pixel",
+      "deName": "Bildpunkt"
+    },
+    {
+      "key": "Aspect ratio",
+      "aliases": [
+        "Aspect ratio",
+        "Seitenverhältnis"
+      ],
+      "en": "The ratio of picture width to height.",
+      "de": "Das Verhältnis von Bildbreite zu Bildhöhe.",
+      "enName": "Aspect ratio",
+      "deName": "Seitenverhältnis"
+    },
+    {
+      "key": "Letterbox",
+      "aliases": [
+        "Letterbox",
+        "Letterboxing"
+      ],
+      "en": "Horizontal bars above and below a wide image within a taller frame.",
+      "de": "Horizontale Balken oberhalb und unterhalb eines breiten Bildes in einem höheren Frame.",
+      "enName": "Letterbox",
+      "deName": "Schwarze Balken oben und unten"
+    },
+    {
+      "key": "Pillarbox",
+      "aliases": [
+        "Pillarbox",
+        "Pillarboxing"
+      ],
+      "en": "Vertical bars at the sides of a narrower picture.",
+      "de": "Senkrechte Balken an den Seiten eines schmaleren Bildes.",
+      "enName": "Pillarbox",
+      "deName": "Schwarze Balken links und rechts"
+    },
+    {
+      "key": "Cropped Area",
+      "aliases": [
+        "Cropped Area"
+      ],
+      "en": "Display space added around an aspect-fitted image in the editor; hatching marks areas outside the displayed video.",
+      "de": "Ergänzter Anzeigeraum um ein proportional eingepasstes Bild. Schraffuren markieren Bereiche außerhalb des Videos.",
+      "enName": "Cropped Area",
+      "deName": "Beschnittener Bereich"
+    },
+    {
+      "key": "IMAX",
+      "aliases": [
+        "IMAX"
+      ],
+      "en": "Some releases change aspect ratio between sequences. Border analysis may find multiple stable border pairs.",
+      "de": "Manche Veröffentlichungen wechseln zwischen Bildformaten. Die Randerkennung kann mehrere stabile Randpaare finden.",
+      "enName": "IMAX",
+      "deName": "IMAX"
+    },
+    {
+      "key": "Tone mapping",
+      "aliases": [
+        "Tone mapping"
+      ],
+      "en": "Transforms luminance and often color to fit a target display range.",
+      "de": "Passt Helligkeit und häufig auch Farben an den Zielbereich einer Anzeige an.",
+      "enName": "Tone mapping",
+      "deName": "Tonwertanpassung"
+    },
+    {
+      "key": "Gamut",
+      "aliases": [
+        "Gamut",
+        "Farbumfang"
+      ],
+      "en": "The set of colors representable by a color system or display.",
+      "de": "Die Menge der Farben, die ein Farbsystem oder eine Anzeige darstellen kann.",
+      "enName": "Gamut",
+      "deName": "Farbumfang"
+    },
+    {
+      "key": "Color primaries",
+      "aliases": [
+        "Color primaries",
+        "Primärfarben"
+      ],
+      "en": "Chromaticity coordinates defining the basic colors of a color space.",
+      "de": "Farbkoordinaten der Grundfarben eines Farbraums.",
+      "enName": "Color primaries",
+      "deName": "Primärfarben"
+    },
+    {
+      "key": "BT.2020",
+      "aliases": [
+        "BT.2020",
+        "Rec.2020"
+      ],
+      "en": "ITU-R recommendation defining parameters for UHD television, including wide-gamut primaries.",
+      "de": "ITU-R-Empfehlung mit Parametern für UHD-Fernsehen einschließlich weiter Primärfarben.",
+      "enName": "BT.2020",
+      "deName": "BT.2020"
+    },
+    {
+      "key": "BT.709",
+      "aliases": [
+        "BT.709",
+        "Rec.709"
+      ],
+      "en": "ITU-R recommendation for HDTV parameters and color primaries.",
+      "de": "ITU-R-Empfehlung für HDTV-Parameter und Primärfarben.",
+      "enName": "BT.709",
+      "deName": "BT.709"
+    },
+    {
+      "key": "P3",
+      "aliases": [
+        "P3",
+        "DCI-P3",
+        "Display P3"
+      ],
+      "en": "A family of wide-gamut color spaces. DCI-P3 and Display P3 differ in their transfer and white-point conventions.",
+      "de": "Familie weiter Farbräume. DCI-P3 und Display P3 unterscheiden sich bei Übertragungsfunktion und Weißpunkt.",
+      "enName": "P3",
+      "deName": "P3"
+    },
+    {
+      "key": "Bit depth",
+      "aliases": [
+        "Bit depth",
+        "Bittiefe"
+      ],
+      "en": "Number of bits used per sample, such as 10 bits for a video component.",
+      "de": "Anzahl der Bits pro Abtastwert, beispielsweise 10 Bits je Videokomponente.",
+      "enName": "Bit depth",
+      "deName": "Bittiefe"
+    },
+    {
+      "key": "Chroma subsampling",
+      "aliases": [
+        "4:2:0",
+        "4:2:2",
+        "4:4:4",
+        "Chroma subsampling"
+      ],
+      "en": "Reduction of color-difference sample density relative to luma. The notation describes the sampling arrangement.",
+      "de": "Verringerung der Farbdifferenz-Abtastdichte gegenüber Luma. Die Schreibweise beschreibt die Abtastanordnung.",
+      "enName": "Chroma subsampling",
+      "deName": "Farbunterabtastung"
+    },
+    {
+      "key": "Luma",
+      "aliases": [
+        "Luma"
+      ],
+      "en": "Brightness-related component of a coded video signal, usually represented by Y or Y′.",
+      "de": "Helligkeitsbezogene Komponente eines kodierten Videosignals, häufig als Y oder Y′ dargestellt.",
+      "enName": "Luma",
+      "deName": "Helligkeitskomponente"
+    },
+    {
+      "key": "Chroma",
+      "aliases": [
+        "Chroma"
+      ],
+      "en": "Color-difference components of a video signal.",
+      "de": "Farbdifferenzkomponenten eines Videosignals.",
+      "enName": "Chroma",
+      "deName": "Farbkomponente"
+    },
+    {
+      "key": "HEVC",
+      "aliases": [
+        "HEVC",
+        "H.265",
+        "H265"
+      ],
+      "en": "High Efficiency Video Coding, a video compression standard.",
+      "de": "High Efficiency Video Coding, ein Standard zur Videokompression.",
+      "enName": "HEVC",
+      "deName": "HEVC"
+    },
+    {
+      "key": "AVC",
+      "aliases": [
+        "AVC",
+        "H.264",
+        "H264"
+      ],
+      "en": "Advanced Video Coding, a widely used video compression standard.",
+      "de": "Advanced Video Coding, ein verbreiteter Standard zur Videokompression.",
+      "enName": "AVC",
+      "deName": "AVC"
+    },
+    {
+      "key": "AV1",
+      "aliases": [
+        "AV1"
+      ],
+      "en": "Video coding format developed by the Alliance for Open Media.",
+      "de": "Videokodierformat der Alliance for Open Media.",
+      "enName": "AV1",
+      "deName": "AV1"
+    },
+    {
+      "key": "Codec",
+      "aliases": [
+        "Codec"
+      ],
+      "en": "A method or implementation for encoding and decoding media.",
+      "de": "Verfahren oder Implementierung zum Kodieren und Dekodieren von Medien.",
+      "enName": "Codec",
+      "deName": "Codec"
+    },
+    {
+      "key": "Container",
+      "aliases": [
+        "Container"
+      ],
+      "en": "A file structure that stores streams and related metadata.",
+      "de": "Dateistruktur für Streams und zugehörige Metadaten.",
+      "enName": "Container",
+      "deName": "Container"
+    },
+    {
+      "key": "Matroska",
+      "aliases": [
+        "Matroska",
+        "MKV"
+      ],
+      "en": "A container format that can carry video, audio, subtitles and other elements.",
+      "de": "Containerformat für Video, Audio, Untertitel und weitere Elemente.",
+      "enName": "Matroska",
+      "deName": "Matroska"
+    },
+    {
+      "key": "MP4",
+      "aliases": [
+        "MP4",
+        "MPEG-4"
+      ],
+      "en": "A container format in the ISO base media file format family.",
+      "de": "Containerformat aus der Familie des ISO Base Media File Format.",
+      "enName": "MP4",
+      "deName": "MP4"
+    },
+    {
+      "key": "Stream",
+      "aliases": [
+        "Stream",
+        "Track",
+        "Spur"
+      ],
+      "en": "A separately identifiable sequence of video, audio, subtitles or metadata within a container.",
+      "de": "Eine separat identifizierbare Folge von Video, Audio, Untertiteln oder Metadaten im Container.",
+      "enName": "Stream",
+      "deName": "Datenstrom"
+    },
+    {
+      "key": "Demux",
+      "aliases": [
+        "Demux",
+        "Demuxer",
+        "Demuxing"
+      ],
+      "en": "Separating streams from a container into individual outputs.",
+      "de": "Trennen von Streams eines Containers in einzelne Ausgaben.",
+      "enName": "Demux",
+      "deName": "Demultiplexen"
+    },
+    {
+      "key": "Mux",
+      "aliases": [
+        "Mux",
+        "Muxing"
+      ],
+      "en": "Combining streams into a container or output bitstream.",
+      "de": "Zusammenführen von Streams in einen Container oder Ausgabebitstream.",
+      "enName": "Mux",
+      "deName": "Multiplexen"
+    },
+    {
+      "key": "FFmpeg",
+      "aliases": [
+        "FFmpeg"
+      ],
+      "en": "Multimedia command-line tools for decoding, filtering, encoding and muxing.",
+      "de": "Multimedia-Werkzeuge zum Dekodieren, Filtern, Kodieren und Muxen.",
+      "enName": "FFmpeg",
+      "deName": "FFmpeg"
+    },
+    {
+      "key": "FFprobe",
+      "aliases": [
+        "FFprobe"
+      ],
+      "en": "FFmpeg project tool for inspecting containers, streams, packets and frames.",
+      "de": "Werkzeug des FFmpeg-Projekts zur Untersuchung von Containern, Streams, Paketen und Frames.",
+      "enName": "FFprobe",
+      "deName": "FFprobe"
+    },
+    {
+      "key": "AviSynth",
+      "aliases": [
+        "AviSynth"
+      ],
+      "en": "A video scripting framework that exposes frames through source and filter plugins.",
+      "de": "Videoskript-Framework, das Frames über Quell- und Filter-Plugins bereitstellt.",
+      "enName": "AviSynth",
+      "deName": "AviSynth"
+    },
+    {
+      "key": "L-SMASH",
+      "aliases": [
+        "L-SMASH",
+        "L-SMASH Works"
+      ],
+      "en": "Libraries and source plugins used for reading indexed media streams.",
+      "de": "Bibliotheken und Quell-Plugins zum Lesen indexierter Medienstreams.",
+      "enName": "L-SMASH",
+      "deName": "L-SMASH"
+    },
+    {
+      "key": "Indexing",
+      "aliases": [
+        "Indexing",
+        "Indexierung"
+      ],
+      "en": "Building a map of stream positions to make subsequent frame access efficient.",
+      "de": "Erstellen einer Zuordnung von Streampositionen für effizienten späteren Framezugriff.",
+      "enName": "Indexing",
+      "deName": "Indexierung"
+    },
+    {
+      "key": "dovi_tool",
+      "aliases": [
+        "dovi_tool"
+      ],
+      "en": "Command-line utility for inspecting, extracting, editing and converting Dolby Vision metadata.",
+      "de": "Kommandozeilenwerkzeug zum Prüfen, Extrahieren, Bearbeiten und Konvertieren von Dolby-Vision-Metadaten.",
+      "enName": "dovi_tool",
+      "deName": "dovi_tool"
+    },
+    {
+      "key": "HDR10+ JSON",
+      "aliases": [
+        "HDR10+ JSON"
+      ],
+      "en": "A JSON representation of HDR10+ metadata used by compatible tools.",
+      "de": "JSON-Darstellung von HDR10+-Metadaten für kompatible Werkzeuge.",
+      "enName": "HDR10+ JSON",
+      "deName": "HDR10+ JSON"
+    },
+    {
+      "key": "JSON",
+      "aliases": [
+        "JSON"
+      ],
+      "en": "A structured text format for exchanging data.",
+      "de": "Strukturiertes Textformat zum Datenaustausch.",
+      "enName": "JSON",
+      "deName": "JSON"
+    },
+    {
+      "key": "XML",
+      "aliases": [
+        "XML"
+      ],
+      "en": "A markup format for structured data, including some metadata workflows.",
+      "de": "Auszeichnungssprache für strukturierte Daten, auch in Metadatenabläufen.",
+      "enName": "XML",
+      "deName": "XML"
+    },
+    {
+      "key": "MediaInfo",
+      "aliases": [
+        "MediaInfo"
+      ],
+      "en": "A tool and library for reading technical and descriptive media information.",
+      "de": "Werkzeug und Bibliothek zum Lesen technischer und beschreibender Medieninformationen.",
+      "enName": "MediaInfo",
+      "deName": "MediaInfo"
+    },
+    {
+      "key": "Keyframe",
+      "aliases": [
+        "Keyframe",
+        "Key frame"
+      ],
+      "en": "A coded picture that can provide a random-access point, subject to codec and stream structure.",
+      "de": "Kodiertes Bild, das abhängig von Codec und Streamstruktur einen Einstiegspunkt bieten kann.",
+      "enName": "Keyframe",
+      "deName": "Schlüsselbild"
+    },
+    {
+      "key": "Packet",
+      "aliases": [
+        "Packet",
+        "Paket"
+      ],
+      "en": "A unit of compressed data passed between demuxing and decoding stages. It need not equal one displayed frame.",
+      "de": "Einheit komprimierter Daten zwischen Demuxer und Decoder. Sie entspricht nicht zwingend einem angezeigten Frame.",
+      "enName": "Packet",
+      "deName": "Paket"
+    },
+    {
+      "key": "PTS",
+      "aliases": [
+        "PTS"
+      ],
+      "en": "Presentation timestamp specifying when a decoded unit should be displayed.",
+      "de": "Präsentationszeitstempel für den Anzeigezeitpunkt einer dekodierten Einheit.",
+      "enName": "PTS",
+      "deName": "PTS"
+    },
+    {
+      "key": "DTS",
+      "aliases": [
+        "DTS"
+      ],
+      "en": "Decoding timestamp specifying when a coded unit should be decoded.",
+      "de": "Dekodierzeitstempel für den Verarbeitungszeitpunkt einer kodierten Einheit.",
+      "enName": "DTS",
+      "deName": "DTS"
+    },
+    {
+      "key": "VFR",
+      "aliases": [
+        "VFR"
+      ],
+      "en": "Variable frame rate, where frame display durations can differ.",
+      "de": "Variable Bildrate mit unterschiedlich langen Anzeigedauern der Frames.",
+      "enName": "VFR",
+      "deName": "Variable Bildrate"
+    },
+    {
+      "key": "CFR",
+      "aliases": [
+        "CFR"
+      ],
+      "en": "Constant frame rate, where frames have a regular presentation cadence.",
+      "de": "Konstante Bildrate mit regelmäßigem Präsentationsabstand.",
+      "enName": "CFR",
+      "deName": "Konstante Bildrate"
+    },
+    {
+      "key": "MaxCLL",
+      "aliases": [
+        "MaxCLL"
+      ],
+      "en": "Maximum content light level, expressed in candelas per square metre.",
+      "de": "Maximaler Inhaltshelligkeitswert in Candela pro Quadratmeter.",
+      "enName": "MaxCLL",
+      "deName": "MaxCLL"
+    },
+    {
+      "key": "MaxFALL",
+      "aliases": [
+        "MaxFALL"
+      ],
+      "en": "Maximum frame-average light level over the content.",
+      "de": "Höchste mittlere Bildhelligkeit eines Frames im Inhalt.",
+      "enName": "MaxFALL",
+      "deName": "MaxFALL"
+    },
+    {
+      "key": "Mastering display",
+      "aliases": [
+        "Mastering display",
+        "Mastering-Display"
+      ],
+      "en": "The display used for mastering, described by properties such as primaries and luminance limits.",
+      "de": "Beim Mastering verwendete Anzeige, beschrieben etwa durch Primärfarben und Helligkeitsgrenzen.",
+      "enName": "Mastering display",
+      "deName": "Mastering-Anzeige"
+    },
+    {
+      "key": "Luminance",
+      "aliases": [
+        "Luminance",
+        "Leuchtdichte"
+      ],
+      "en": "Light intensity per projected area in a given direction, measured in cd/m².",
+      "de": "Lichtstärke je projizierter Fläche in einer Richtung, gemessen in cd/m².",
+      "enName": "Luminance",
+      "deName": "Leuchtdichte"
+    },
+    {
+      "key": "SMPTE ST 2094-40",
+      "aliases": [
+        "SMPTE ST 2094-40"
+      ],
+      "en": "Standard defining dynamic metadata for color volume transform application 4.",
+      "de": "Standard für dynamische Metadaten der Color Volume Transform Application 4.",
+      "enName": "SMPTE ST 2094-40",
+      "deName": "SMPTE ST 2094-40"
+    },
+    {
+      "key": "SMPTE ST 2086",
+      "aliases": [
+        "SMPTE ST 2086"
+      ],
+      "en": "Standard describing mastering display color volume metadata.",
+      "de": "Standard für Metadaten zum Farbvolumen des Mastering-Displays.",
+      "enName": "SMPTE ST 2086",
+      "deName": "SMPTE ST 2086"
+    },
+    {
+      "key": "SMPTE ST 2084",
+      "aliases": [
+        "SMPTE ST 2084"
+      ],
+      "en": "Standard specifying the PQ electro-optical transfer function.",
+      "de": "Standard zur Definition der PQ-EOTF.",
+      "enName": "SMPTE ST 2084",
+      "deName": "SMPTE ST 2084"
+    },
+    {
+      "key": "EOTF",
+      "aliases": [
+        "EOTF"
+      ],
+      "en": "Electro-optical transfer function mapping a signal value to displayed luminance.",
+      "de": "Elektrooptische Übertragungsfunktion von Signalwerten zu angezeigter Leuchtdichte.",
+      "enName": "EOTF",
+      "deName": "Elektro-optische Übertragungsfunktion"
+    },
+    {
+      "key": "libplacebo",
+      "aliases": [
+        "libplacebo"
+      ],
+      "en": "A rendering library used for color processing and tone mapping in supported workflows.",
+      "de": "Rendering-Bibliothek für Farbverarbeitung und Tone-Mapping in unterstützten Abläufen.",
+      "enName": "libplacebo",
+      "deName": "libplacebo"
+    },
+    {
+      "key": "Hybrid",
+      "aliases": [
+        "Hybrid"
+      ],
+      "en": "DDVT workflow that combines a source video with compatible metadata from another source.",
+      "de": "DDVT-Ablauf zum Kombinieren eines Quellvideos mit kompatiblen Metadaten einer anderen Quelle.",
+      "enName": "Hybrid",
+      "deName": "Hybrid"
+    },
+    {
+      "key": "Injector",
+      "aliases": [
+        "Injector"
+      ],
+      "en": "DDVT module for injecting selected metadata into a source video.",
+      "de": "DDVT-Modul zum Einfügen ausgewählter Metadaten in ein Quellvideo.",
+      "enName": "Injector",
+      "deName": "Metadaten-Injektor"
+    },
+    {
+      "key": "Measurement points",
+      "aliases": [
+        "Measurement points",
+        "Messpunkte"
+      ],
+      "en": "Pairs of frame positions recorded in the L5 Editor to inspect and document offsets.",
+      "de": "Paare von Framepositionen im L5-Editor zur Prüfung und Dokumentation von Versätzen.",
+      "enName": "Measurement points",
+      "deName": "Messpunkte"
+    },
+    {
+      "key": "Scene detection",
+      "aliases": [
+        "Scene detection",
+        "scdet"
+      ],
+      "en": "Image analysis that detects abrupt changes between frames. Results depend on the detector and threshold.",
+      "de": "Bildanalyse zur Erkennung abrupter Änderungen zwischen Frames. Das Ergebnis hängt von Detektor und Schwelle ab.",
+      "enName": "Scene detection",
+      "deName": "Szenenerkennung"
+    },
+    {
+      "key": "Bitstream",
+      "aliases": [
+        "Bitstream"
+      ],
+      "en": "An ordered sequence of encoded bits representing a media stream.",
+      "de": "Geordnete Folge kodierter Bits, die einen Medienstream repräsentiert.",
+      "enName": "Bitstream",
+      "deName": "Bitstrom"
+    },
+    {
+      "key": "NAL unit",
+      "aliases": [
+        "NAL",
+        "NALU"
+      ],
+      "en": "Network Abstraction Layer unit used to package coded video and associated information in AVC and HEVC.",
+      "de": "Network-Abstraction-Layer-Einheit zur Verpackung kodierter Videodaten und Zusatzinformationen in AVC und HEVC.",
+      "enName": "NAL unit",
+      "deName": "NAL-Einheit"
+    },
+    {
+      "key": "Remux",
+      "aliases": [
+        "Remux"
+      ],
+      "en": "Repackaging streams into a container without re-encoding the video payload.",
+      "de": "Neuverpacken von Streams in einen Container ohne erneute Videokodierung.",
+      "enName": "Remux",
+      "deName": "Neuverpacken"
+    },
+    {
+      "key": "EOTF transfer",
+      "aliases": [
+        "Transfer function",
+        "Übertragungsfunktion"
+      ],
+      "en": "A mapping between signal values and light or between light and signal values, depending on direction.",
+      "de": "Zuordnung zwischen Signalwerten und Licht beziehungsweise umgekehrt, abhängig von der Richtung.",
+      "enName": "EOTF transfer",
+      "deName": "EOTF-Übertragung"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Dolby Vision profiles",
+      "url": "https://ott.dolby.com/OnDelKits/Dolby_Vision_Online_Delivery_Kit/v1/Documentation/Specs/Visio_Profiles/help_files/topics/c_dovi_profiles_public.html"
+    },
+    {
+      "name": "dovi_tool",
+      "url": "https://github.com/quietvoid/dovi_tool"
+    },
+    {
+      "name": "SMPTE ST 2094-40",
+      "url": "https://pub.smpte.org/pub/st2094-40/st2094-40-2020.pdf"
+    },
+    {
+      "name": "FFmpeg",
+      "url": "https://ffmpeg.org/ffmpeg-all.html"
+    },
+    {
+      "name": "FFprobe",
+      "url": "https://ffmpeg.org/ffprobe.html"
+    },
+    {
+      "name": "MediaInfo",
+      "url": "https://mediaarea.net/en/MediaInfo/Support/Fields"
+    },
+    {
+      "name": "AviSynth+",
+      "url": "https://avisynthplus.readthedocs.io/en/latest/"
+    },
+    {
+      "name": "ITU-R",
+      "url": "https://www.itu.int/rec/R-REC-BT/en"
+    }
+  ]
+}

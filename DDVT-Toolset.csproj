@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <TargetFramework>net11.0-windows</TargetFramework>
+  <UseWPF>true</UseWPF>
+  <Nullable>enable</Nullable>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Version>1.0.0</Version>
+  <Company>DonaldFaQ / TeamQfG</Company>
+  <Product>DDVT-Toolset</Product>
+  <AssemblyTitle>DDVT Toolset - Dolby Vision RPU and HDR10+ Metadata Processing</AssemblyTitle>
+  <Description>Dolby Vision and HDR metadata analysis and processing toolkit.</Description>
+  <AssemblyName>DDVT-Toolset</AssemblyName>
+  <RootNamespace>DDVT.Toolset</RootNamespace>
+  <ApplicationManifest>app.manifest</ApplicationManifest>
+  <ApplicationIcon>DDVT.ico</ApplicationIcon>
+
+  <!-- Publish as one self-contained Windows x64 executable. -->
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  <SelfContained>true</SelfContained>
+  <PublishSingleFile>true</PublishSingleFile>
+  <IncludeSatelliteAssembliesInSingleFile>true</IncludeSatelliteAssembliesInSingleFile>
+
+  <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  <DebugType>None</DebugType>
+  <DebugSymbols>false</DebugSymbols>
+  <UseAppHost>true</UseAppHost>
+  <PublishTrimmed>false</PublishTrimmed>
+  <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);https://api.nuget.org/v3/index.json</RestoreAdditionalProjectSources>
+
+ </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\StandardDesign.json" LogicalName="DDVT.StandardDesign.json" />
+    <Resource Include="DDVT.ico"/>
+    <Resource Include="Assets\InfoYellow.cur" />
+  <EmbeddedResource Include="Documentation\Glossary.json" LogicalName="DDVT.Glossary.json"/>
+    <Resource Include="MediaInfo.ico"/>
+    <Resource Include="Assets\ShellIcons\HYBRID.ico"/>
+    <Resource Include="Assets\ShellIcons\INJECTOR.ico"/>
+    <Resource Include="Assets\ShellIcons\DEMUXER.ico"/>
+    <Resource Include="Assets\ShellIcons\REMOVER.ico"/>
+    <Resource Include="Assets\ShellIcons\MKVTOMP4.ico"/>
+    <Resource Include="Assets\ShellIcons\GENERATOR.ico"/>
+  <Resource Include="Assets\Hybrid.ico"/>
+  <Resource Include="Assets\DolbyMark.png"/>
+
+
+  <Resource Include="Assets\AlpineLakeFallback.jpg"/>
+<EmbeddedResource Include="Documentation\gpl-3.0.txt" LogicalName="DDVT.GPLv3.txt"/> 
+
+
+  <PackageReference Include="SevenZipExtractor" Version="1.0.19" ExcludeAssets="build;buildTransitive" />
+  <EmbeddedResource Include="$(NuGetPackageRoot)sevenzipextractor\1.0.19\build\x64\7z.dll" LogicalName="DDVT.7z.dll" />
+  <EmbeddedResource Include="Assets\Unrar\UnRAR64.dll" LogicalName="DDVT.UnRAR64.dll" />
+  <EmbeddedResource Include="Assets\Unrar\license.txt" LogicalName="DDVT.UnRAR.License" />
+  <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <None Update="languages\*.localized_text;languages\*.png" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+ <Target Name="EmbedShellIcons" AfterTargets="_CreateSingleFileHost" Condition="'$(PublishSingleFile)' == 'true'">
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\DDVT.ico&quot; -GroupId 102 -ImageBase 3000" />
+   <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\HYBRID.ico&quot; -GroupId 103 -ImageBase 4000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\INJECTOR.ico&quot; -GroupId 104 -ImageBase 5000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\DEMUXER.ico&quot; -GroupId 105 -ImageBase 6000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\REMOVER.ico&quot; -GroupId 106 -ImageBase 7000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\MKVTOMP4.ico&quot; -GroupId 107 -ImageBase 8000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\Assets\ShellIcons\GENERATOR.ico&quot; -GroupId 108 -ImageBase 9000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\MediaInfo.ico&quot; -GroupId 109 -ImageBase 10000" />
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\RemoveDuplicateIconGroup.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot;" />
+</Target>
+ <ItemGroup><EmbeddedResource Include="Core\Tools\BuildMp4Box.ps1" LogicalName="DDVT.BuildMp4Box.ps1" /></ItemGroup>
+ <ItemGroup><EmbeddedResource Include="ApplyDdvtUpdate.ps1" LogicalName="DDVT.ApplyUpdate.ps1" /></ItemGroup>
+</Project>

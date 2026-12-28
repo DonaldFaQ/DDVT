@@ -1,0 +1,77 @@
+<UserControl x:Class="DDVT.Toolset.DesignPreviewControl" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:DDVT.Toolset">
+ <Grid Margin="0,10,0,10">
+  <StackPanel>
+   <Expander x:Name="PreviewExpander" Foreground="{DynamicResource Accent}" IsExpanded="False" Margin="0,0,0,10">
+   <Expander.Header>
+    <TextBlock x:Name="PreviewHeading" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
+   </Expander.Header>
+   <StackPanel>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+    <Button Grid.Column="0" Height="64" Padding="12" Background="{DynamicResource DdvtTileSurface}" BorderBrush="{DynamicResource ThemeBrush_286178}" local:TileGlossAnimation.Enabled="True" Margin="0,0,0,0">
+     <Button.Template>
+      <ControlTemplate TargetType="Button">
+       <Border x:Name="TileFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9">
+        <Grid ClipToBounds="True">
+         <Border Background="{DynamicResource DdvtTileGlass}" CornerRadius="8" IsHitTestVisible="False" /><Border Background="{DynamicResource DdvtTileStaticGloss}" CornerRadius="8" IsHitTestVisible="False" />
+         <Border x:Name="HoverReflection" Background="{DynamicResource DdvtTileHoverReflection}" CornerRadius="8" IsHitTestVisible="False">
+          <Border.RenderTransform><TranslateTransform X="-600" /></Border.RenderTransform>
+         </Border>
+         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+        </Grid>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+         <Setter TargetName="TileFrame" Property="Background" Value="{DynamicResource DdvtTileHover}" />
+         <Setter TargetName="TileFrame" Property="BorderBrush" Value="{DynamicResource Accent}" />
+        </Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Button.Template>
+     <TextBlock Text="Hybrid" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" />
+    </Button>
+    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+     <TextBlock x:Name="PreviewSwitchLabel" Foreground="{DynamicResource TextMain}" Margin="0,0,0,5" />
+     <ToggleButton x:Name="PreviewRocker" Style="{StaticResource Rocker}" Margin="0" Height="40" IsChecked="True" />
+    </StackPanel>
+   </Grid>
+   <TextBox x:Name="PreviewInput" Margin="0,10,0,0" Text="Video.mkv" />
+   <Grid Margin="0,10,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+    <StackPanel Grid.Column="0" Margin="0,0,0,0">
+     <Button x:Name="PreviewStart" Height="36" Style="{StaticResource DdvtStartButtons}" Click="PreviewStart_Click" />
+    </StackPanel>
+    <StackPanel Grid.Column="2">
+     <TextBlock x:Name="PreviewScrollLabel" Foreground="{DynamicResource TextMain}" Margin="0,0,0,5" />
+     <ScrollViewer Style="{StaticResource DdvtReportScrollViewer}" Height="80" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Visible" Background="{DynamicResource ClearSurface}">
+      <StackPanel Width="520">
+       <Border Height="18" Margin="4" Background="{DynamicResource Accent}" Opacity=".45" CornerRadius="4" />
+       <Border Height="18" Margin="4" Background="{DynamicResource Accent}" Opacity=".35" CornerRadius="4" />
+       <Border Height="18" Margin="4" Background="{DynamicResource Accent}" Opacity=".25" CornerRadius="4" />
+       <Border Height="18" Margin="4" Background="{DynamicResource Accent}" Opacity=".35" CornerRadius="4" />
+       <Border Height="18" Margin="4" Background="{DynamicResource Accent}" Opacity=".45" CornerRadius="4" />
+      </StackPanel>
+     </ScrollViewer>
+    </StackPanel>
+   </Grid>
+   <Border Style="{StaticResource DdvtStatusFrame}" Padding="10" Height="100">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="20" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+     <Grid Grid.Row="0">
+      
+      <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="12" Padding="10,0" Background="{DynamicResource SuccessBackground}" BorderBrush="{DynamicResource SuccessBorder}" BorderThickness="1">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock x:Name="PreviewBadge" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SuccessText}" />
+        <TextBlock x:Name="PreviewPercent" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SuccessText}" />
+       </StackPanel>
+      </Border>
+     </Grid>
+     <ProgressBar x:Name="PreviewProgress" Grid.Row="1" Style="{StaticResource DdvtScanProgress}" Minimum="0" Maximum="100" Value="50" />
+
+    </Grid>
+   </Border>
+   </StackPanel>
+   </Expander>
+  </StackPanel>
+ </Grid>
+</UserControl>

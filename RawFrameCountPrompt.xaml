@@ -1,0 +1,31 @@
+<Window x:Class="DDVT.Toolset.RawFrameCountPrompt" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="590" Height="330" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" WindowStyle="None" AllowsTransparency="True" Background="{DynamicResource ClearSurface}" ShowInTaskbar="False" FontFamily="Segoe UI">
+    <Border Background="{DynamicResource ThemeBrush_061421}" BorderBrush="{DynamicResource ThemeBrush_00D8E8}" BorderThickness="1.5" CornerRadius="14">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="54" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="76" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="{DynamicResource ThemeBrush_092B3C}" CornerRadius="12,12,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid Margin="20,0,14,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="◈" Foreground="{DynamicResource ThemeBrush_00D8E8}" FontSize="20" Margin="0,0,10,0" />
+                        <TextBlock x:Name="DialogTitleText" Foreground="{DynamicResource ThemeBrush_F1F8FF}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="CloseButton" Grid.Column="1" Content="✕" Width="34" Height="30" Padding="0" Background="{DynamicResource ClearSurface}" BorderBrush="{DynamicResource ClearSurface}" Click="No_Click" Margin="0,0,0,0" />
+                </Grid>
+            </Border>
+            <StackPanel Grid.Row="1" Margin="28,10,28,10" VerticalAlignment="Center">
+                <TextBlock Text="?" Foreground="{DynamicResource ThemeBrush_00D8E8}" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                <TextBlock x:Name="DialogMessageText" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource ThemeBrush_F1F8FF}" FontSize="15" LineHeight="23" />
+            </StackPanel>
+            <Border Grid.Row="2" Background="{DynamicResource ThemeBrush_081D2B}" CornerRadius="0,0,12,12">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,0">
+                    <Button x:Name="YesButton" MinWidth="118" Margin="0,0,10,0" Style="{StaticResource DdvtPrimaryButton}" Background="{DynamicResource ThemeBrush_006D83}" BorderBrush="{DynamicResource ThemeBrush_00D8E8}" Click="Yes_Click" />
+                    <Button x:Name="NoButton" MinWidth="118" Click="No_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

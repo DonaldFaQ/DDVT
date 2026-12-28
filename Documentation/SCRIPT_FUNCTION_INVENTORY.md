@@ -1,0 +1,109 @@
+# DDVT-Skript-Funktionsinventar
+
+Automatisch aus den neun maßgeblichen Original-CMD-Dateien extrahiert. Labels sind die tatsächlichen Sprungmarken der Skripte.
+
+## DDVT_DEMUXER.cmd
+
+- Zeilen: 1763
+- Funktions-/Sprungmarken: 31
+
+`:INSERT_INPUT` (L167), `:CHECK` (L198), `:START` (L469), `:STARTRPU` (L502), `:HDR10Plus` (L537), `:HDR10PlusEXT` (L607), `:DV8` (L653), `:DV8HDR10P` (L699), `:DV8EXT` (L775), `:DV7` (L833), `:DV7HDR10P` (L891), `:DV7EXT` (L979), `:DV5` (L1040), `:DV5EXT` (L1069), `:SWITCHES` (L1109), `:DEMUX` (L1140), `:DEMUX_BLEL` (L1292), `:RPU_DEMUX` (L1412), `:RPU_EXTRACT` (L1455), `:SAVE_HDR10P` (L1516), `:CHG_HDR10P` (L1557), `:ANALYSESTREAMS` (L1627), `:LOGFILESTART` (L1650), `:LOGFILEEND` (L1667), `:EXIT` (L1680), `:CORRUPTFILE` (L1719), `:FALSEINPUT` (L1729), `:ERROR` (L1738), `:CreatePassword` (L1746), `:CountLoop` (L1750), `:GenerateLoop` (L1757)
+
+## DDVT_FILEINFO.cmd
+
+- Zeilen: 2061
+- Funktions-/Sprungmarken: 31
+
+`:INSERT_INPUT` (L178), `:CHECK` (L209), `:START` (L564), `:OPERATION` (L665), `:DEMUX` (L696), `:RPU_EXTRACT` (L787), `:HDR10P_EXTRACT` (L810), `:BITRATE_PLOTTING` (L832), `:HDR10_PLOTPNG` (L857), `:DV_PLOTPNG` (L989), `:HDR10Plus_PLOTPNG` (L1113), `:C_MEDIAINFO` (L1203), `:DV_FRAMEINFO` (L1222), `:WRITE_DV_FRAMEINFO` (L1286), `:DV8CHK` (L1354), `:DV8CHKMENU` (L1501), `:DV8CHKFIX` (L1621), `:DV8CHKEND` (L1777), `:FIX_SHOTS` (L1809), `:ENHPLOTS` (L1837), `:EXIT` (L1930), `:ANALYSESTREAMS` (L1967), `:NOLAVFILTERS` (L1990), `:FALSEINPUT` (L1998), `:CORRUPTFILE` (L2007), `:ERROR` (L2017), `:SC_NODV` (L2026), `:FALSEINPUTCHECK` (L2035), `:CreatePassword` (L2044), `:CountLoop` (L2048), `:GenerateLoop` (L2055)
+
+## DDVT_GENERATOR.cmd
+
+- Zeilen: 1849
+- Funktions-/Sprungmarken: 25
+
+`:INSERT_INPUT` (L203), `:CHECK` (L234), `:START` (L462), `:GENERATE` (L662), `:FPS_CHANGE` (L1118), `:AVISYNTH` (L1147), `:DEGRAIN` (L1167), `:CROP` (L1203), `:DV_PLOTPNG` (L1207), `:DV_FRAMEINFO` (L1281), `:HDRMETADATAEDIT` (L1307), `:ENHPLOTS` (L1373), `:SHOTLISTEDIT` (L1466), `:AA_AREA` (L1534), `:MUXINCONT` (L1665), `:LOGFILESTART` (L1722), `:LOGFILEEND` (L1748), `:EXIT` (L1762), `:CORRUPTFILE` (L1798), `:NOAVISYNTH` (L1808), `:FALSEINPUT` (L1816), `:ERROR` (L1824), `:CreatePassword` (L1832), `:CountLoop` (L1836), `:GenerateLoop` (L1843)
+
+## DDVT_HYBRID.cmd
+
+- Zeilen: 2017
+- Funktions-/Sprungmarken: 28
+
+`:PREPARE_HDR` (L156), `:PREPARE_DV` (L255), `:HDR_CHECK` (L347), `:DV_CHECK` (L549), `:START` (L718), `:OPERATION` (L958), `:HDR_EXTRACT` (L994), `:DV_EXTRACT` (L1111), `:HDR10P_DELAY` (L1188), `:HDR10PINJECT` (L1249), `:CONVERT_HDR10P` (L1285), `:CROPRPU` (L1352), `:DV_DELAY` (L1405), `:DV_FIX_SHOTS` (L1468), `:FPS_CHANGE` (L1512), `:DV_INJECT` (L1552), `:MUXINCONT` (L1588), `:AA_AREA` (L1717), `:AA_AREA_BASE` (L1734), `:LOGFILESTART` (L1898), `:LOGFILEEND` (L1922), `:EXIT` (L1935), `:CORRUPTFILE` (L1972), `:ERROR` (L1982), `:DUALLAYERERROR` (L1991), `:CreatePassword` (L2000), `:CountLoop` (L2004), `:GenerateLoop` (L2011)
+
+## DDVT_INJECTOR.cmd
+
+- Zeilen: 2985
+- Funktions-/Sprungmarken: 42
+
+`:INSERT_INPUT` (L189), `:PREPARE_DV` (L220), `:PREPARE_HDR10P` (L268), `:PREPARE_CJ` (L312), `:CHECK` (L377), `:PREPARE` (L450), `:CUSTOM_ONLY_MENU` (L815), `:RPU_MENU` (L902), `:HDR10P_MENU` (L975), `:DV_MENU` (L1088), `:RPU_BEGIN` (L1687), `:HDR10P_BEGIN` (L1710), `:HDR10P_OPERATION` (L1733), `:HDR10PINJECT` (L1744), `:HDR10P_DELAY` (L1779), `:DV_BEGIN` (L1839), `:DV_OPERATION` (L1866), `:DEMUX` (L1883), `:CREATERPU` (L1999), `:CUSTOM` (L2035), `:CROPRPU` (L2068), `:RPUL6EDITING` (L2121), `:HDRMETADATAEDIT` (L2173), `:DV_DELAY` (L2245), `:DV_FIX_SHOTS` (L2306), `:FPS_CHANGE` (L2349), `:DV_INJECT` (L2420), `:DV_INJECT_RPU_INTO_STREAM` (L2554), `:DV_INJECT_RPU_INTO_EL` (L2559), `:DV_INJECT_EL_INTO_BL` (L2564), `:MUXINCONT` (L2569), `:AA_AREA` (L2680), `:AA_AREA_BASE` (L2697), `:LOGFILESTART` (L2864), `:LOGFILEEND` (L2890), `:EXIT` (L2903), `:CORRUPTFILE` (L2940), `:FALSEINPUT` (L2950), `:ERROR` (L2959), `:CreatePassword` (L2968), `:CountLoop` (L2972), `:GenerateLoop` (L2979)
+
+## DDVT_MEDIAINFO.cmd
+
+- Zeilen: 936
+- Funktions-/Sprungmarken: 18
+
+`:INSERT_INPUT` (L130), `:PREPARE` (L160), `:SKIP` (L356), `:OUTPUT_TEXT` (L478), `:OUTPUT_msgBOX` (L626), `:OUTPUT_msgBOX_OK` (L663), `:OUTPUT_msgBOX_NOTOK` (L667), `:OUTPUT_LOGFILE` (L671), `:ANALYSESTREAMS` (L786), `:MOUNT` (L809), `:CORRUPTVIDEO` (L873), `:CORRUPTRPU` (L882), `:NOMOUNTDRIVE` (L891), `:FALSEINPUT` (L900), `:CORRUPTFILE` (L909), `:CreatePassword` (L919), `:CountLoop` (L923), `:GenerateLoop` (L930)
+
+## DDVT_MKVTOMP4.cmd
+
+- Zeilen: 794
+- Funktions-/Sprungmarken: 16
+
+`:INSERT_INPUT` (L132), `:CHECK` (L165), `:MPREPARE` (L334), `:START` (L343), `:MBEGIN` (L434), `:BEGIN` (L535), `:EXIT` (L666), `:LOGFILESTART` (L704), `:LOGFILEEND` (L719), `:LOGFILEENDM` (L733), `:CORRUPTFILE` (L749), `:FALSEINPUT` (L759), `:ERROR` (L768), `:CreatePassword` (L777), `:CountLoop` (L781), `:GenerateLoop` (L788)
+
+## DDVT_OPTIONS.cmd
+
+- Zeilen: 422
+- Funktions-/Sprungmarken: 2
+
+`:MAINMENU` (L71), `:EXIT` (L415)
+
+## DDVT_REMOVER.cmd
+
+- Zeilen: 1034
+- Funktions-/Sprungmarken: 27
+
+`:INSERT_INPUT` (L129), `:MPREPARE` (L162), `:CHECK` (L173), `:START` (L346), `:MSTART` (L415), `:MBEGIN` (L462), `:MOPERATION` (L581), `:OPERATION` (L608), `:NODEMUX` (L668), `:DEMUX` (L689), `:REMOVE_HDR10+` (L724), `:REMOVE_DV` (L758), `:POSTRAW` (L790), `:MUX` (L814), `:EXIT` (L880), `:LOGFILESTART` (L917), `:LOGFILEEND` (L932), `:LOGFILEENDM` (L946), `:CORRUPTFILE` (L962), `:NOTHINGTODO` (L972), `:FOLDERNOTHINGTODO` (L981), `:PROFILE5NS` (L990), `:FALSEINPUT` (L999), `:ERROR` (L1008), `:CreatePassword` (L1017), `:CountLoop` (L1021), `:GenerateLoop` (L1028)
+
+## Nachgewiesene Code-Überschneidungen
+
+### `:ANALYSESTREAMS`
+
+- `DDVT_DEMUXER.cmd`: 23 Zeilen, SHA-256-Präfix `9bb74def8a2c`
+- `DDVT_FILEINFO.cmd`: 23 Zeilen, SHA-256-Präfix `9bb74def8a2c`
+- `DDVT_MEDIAINFO.cmd`: 23 Zeilen, SHA-256-Präfix `9bb74def8a2c`
+- Identische Varianten: DDVT_MEDIAINFO.cmd, DDVT_FILEINFO.cmd, DDVT_DEMUXER.cmd
+
+### `:AA_AREA`
+
+- `DDVT_GENERATOR.cmd`: 131 Zeilen, SHA-256-Präfix `dd00436fa119`
+- `DDVT_HYBRID.cmd`: 17 Zeilen, SHA-256-Präfix `0d43ff41b8db`
+- `DDVT_INJECTOR.cmd`: 17 Zeilen, SHA-256-Präfix `0d43ff41b8db`
+- Identische Varianten: DDVT_INJECTOR.cmd, DDVT_HYBRID.cmd
+
+### `:AA_AREA_BASE`
+
+- `DDVT_HYBRID.cmd`: 164 Zeilen, SHA-256-Präfix `c2fa978936a1`
+- `DDVT_INJECTOR.cmd`: 167 Zeilen, SHA-256-Präfix `02d043f6c8d3`
+- Identische Varianten: keine bytegleichen Blöcke
+
+### `:FPS_CHANGE`
+
+- `DDVT_GENERATOR.cmd`: 29 Zeilen, SHA-256-Präfix `0265212072a0`
+- `DDVT_HYBRID.cmd`: 40 Zeilen, SHA-256-Präfix `e83eaee95072`
+- `DDVT_INJECTOR.cmd`: 71 Zeilen, SHA-256-Präfix `1c030cbe2192`
+- Identische Varianten: keine bytegleichen Blöcke
+
+### `:MUXINCONT`
+
+- `DDVT_GENERATOR.cmd`: 57 Zeilen, SHA-256-Präfix `0d4237271647`
+- `DDVT_HYBRID.cmd`: 129 Zeilen, SHA-256-Präfix `dc4485731cf5`
+- `DDVT_INJECTOR.cmd`: 111 Zeilen, SHA-256-Präfix `1554d99238e9`
+- Identische Varianten: keine bytegleichen Blöcke
+
+### `:RPU_EXTRACT`
+
+- `DDVT_DEMUXER.cmd`: 61 Zeilen, SHA-256-Präfix `790ff96be75d`
+- `DDVT_FILEINFO.cmd`: 23 Zeilen, SHA-256-Präfix `683932175fe1`
+- Identische Varianten: keine bytegleichen Blöcke
+

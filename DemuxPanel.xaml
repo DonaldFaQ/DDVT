@@ -1,0 +1,82 @@
+<UserControl x:Class="DDVT.Toolset.DemuxPanel" xmlns:local="clr-namespace:DDVT.Toolset" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Resources>
+  <local:HybridInputWidthConverter x:Key="HybridInputWidthConverter" />
+
+  <Style TargetType="ComboBox" BasedOn="{StaticResource DdvtComboBox}" />
+  <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource DdvtOptionGroupTitle}" />
+ </UserControl.Resources>
+ <StackPanel>
+  <TextBlock x:Name="PrimariesSummary" Visibility="Collapsed" TextWrapping="Wrap" FontSize="14" Margin="0,10,0,0" />
+  <TextBlock x:Name="Warning" Foreground="{DynamicResource UiFFC04D}" TextWrapping="Wrap" Margin="0,10,0,0" />
+  <Border Style="{StaticResource DdvtModuleSection}" Margin="0,5,5,5" Padding="5,5,5,5" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HybridInputWidthConverter}, ConverterParameter=15}"><UniformGrid Rows="1" Margin="0,0,0,0">
+   <StackPanel x:Name="Layers" Margin="0">
+    <TextBlock x:Name="LayersTitle" Style="{StaticResource GroupTitle}" Margin="5,5,5,5" />
+    
+     <StackPanel>
+      <ToggleButton Height="40" x:Name="Bl" Style="{StaticResource Rocker}" Margin="5,5,5,5" Click="Option_Click" />
+      <StackPanel Margin="0,5,0,0">
+       <StackPanel.Style>
+        <Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding IsChecked, ElementName=Bl}" Value="True">
+           <Setter Property="Visibility" Value="Visible" />
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </StackPanel.Style>
+       <ToggleButton Height="40" x:Name="RemoveHdr" Style="{StaticResource Rocker}" Margin="5,5,5,5" Click="Option_Click" />
+      </StackPanel>
+     </StackPanel>
+    <ToggleButton Height="40" x:Name="El" Style="{StaticResource Rocker}" Click="Option_Click" Margin="5,5,5,5" />
+   </StackPanel>
+   <StackPanel x:Name="Dolby" Margin="0">
+    <TextBlock Text="Dolby Vision" Style="{StaticResource GroupTitle}" Margin="5,5,5,5" />
+    <ToggleButton Height="40" x:Name="Rpu" Style="{StaticResource Rocker}" Click="Option_Click" Margin="5,5,5,5" />
+    <ComboBox x:Name="Conversion" SelectionChanged="Selection_Changed" Margin="5,5,5,5" />
+    <ToggleButton Height="40" x:Name="Crop" Style="{StaticResource Rocker}" Click="Option_Click" Margin="5,5,5,5" />
+   </StackPanel>
+   <StackPanel x:Name="Hdr" Margin="0">
+    <TextBlock Text="HDR10+" Style="{StaticResource GroupTitle}" Margin="5,5,5,5" />
+    <ToggleButton Height="40" x:Name="SaveHdr" Style="{StaticResource Rocker}" Click="Option_Click" Margin="5,5,5,5" />
+    <ToggleButton Height="40" x:Name="Skip" Style="{StaticResource Rocker}" Click="Option_Click" Margin="5,5,5,5" />
+    <Border Margin="0,5,0,0">
+     <StackPanel>
+      <ToggleButton Height="40" x:Name="Generate" Style="{StaticResource Rocker}" Margin="5,5,5,5" Click="Option_Click" />
+      <StackPanel Margin="0,5,0,0">
+       <StackPanel.Style>
+        <Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed" />
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding IsChecked, ElementName=Generate}" Value="True">
+           <Setter Property="Visibility" Value="Visible" />
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </StackPanel.Style>
+       <ComboBox x:Name="ContentMapping" Margin="5,5,5,5" SelectionChanged="Selection_Changed" />
+      </StackPanel>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+  </UniformGrid></Border>
+  <Border Style="{StaticResource DdvtModuleSection}" Margin="0,5,5,5" Padding="5,5,5,5" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HybridInputWidthConverter}, ConverterParameter=15}">
+   <StackPanel>
+    <TextBlock x:Name="OutputFileTitle" Style="{StaticResource DdvtOptionGroupTitle}" Margin="5,5,5,5" />
+    <Grid Margin="0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+     <Border Grid.Column="0" Style="{StaticResource DdvtOutputPathFrame}" Margin="5,5,5,5" HorizontalAlignment="Stretch" Height="40" IsEnabled="{Binding IsEnabled, ElementName=ChooseFolder}">
+      <Grid>
+       <TextBlock x:Name="Folder" FontFamily="Segoe UI" FontSize="14" Padding="5,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource DdvtOutputPathText}" />
+       <Border CornerRadius="7" BorderThickness="1" BorderBrush="#50000000" Margin="1" IsHitTestVisible="False" />
+       <Border CornerRadius="6" BorderThickness="0,1,0,0" BorderBrush="#65000000" Margin="2,1,2,2" IsHitTestVisible="False" />
+       <Border CornerRadius="6" BorderThickness="0,0,0,1" BorderBrush="#407FB6D0" Margin="2,2,2,1" IsHitTestVisible="False" />
+      </Grid>
+     </Border>
+     <Button x:Name="ChooseFolder" IsEnabled="False" Grid.Column="1" MinWidth="112" Height="40" VerticalAlignment="Top" Margin="5,5,5,5" Click="ChooseFolder_Click" />
+    </Grid>
+    <TextBlock x:Name="Preview" FontFamily="Segoe UI" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Margin="5,5,5,5" />
+   </StackPanel>
+  </Border>
+ </StackPanel>
+</UserControl>

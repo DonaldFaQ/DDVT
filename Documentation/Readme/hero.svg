@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#08131c"/><stop offset=".55" stop-color="#102c3b"/><stop offset="1" stop-color="#050d14"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".48" stop-color="#d8f6ff"/><stop offset="1" stop-color="#65b4ce"/></linearGradient>
+ <linearGradient id="cyan" x2="1" y2="0"><stop stop-color="#00ffff"/><stop offset="1" stop-color="#007891"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#57cbe8" stroke-opacity=".09"/></pattern>
+ <filter id="glow" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1200" height="310" rx="18" fill="url(#bg)"/><rect width="1200" height="310" rx="18" fill="url(#grid)"/>
+<g fill="none" stroke="#00d9f4"><path d="M-50 274 Q360 320 710 201 T1250 50" stroke-width="8" opacity=".5" filter="url(#glow)"/><path d="M-50 274 Q360 320 710 201 T1250 50" stroke-width="1.5" opacity=".9"/><path d="M-50 288 Q360 334 710 215 T1250 64" opacity=".3"/></g>
+<g transform="translate(902 50) rotate(-13 110 90)" opacity=".34" fill="none" stroke="url(#cyan)" stroke-width="5"><rect x="0" y="0" width="235" height="160" rx="7"/><path d="M0 28H235 M0 132H235 M27 0V28 M55 0V28 M83 0V28 M111 0V28 M139 0V28 M167 0V28 M195 0V28 M27 132V160 M55 132V160 M83 132V160 M111 132V160 M139 132V160 M167 132V160 M195 132V160"/></g>
+<g transform="translate(62 68) skewX(-9)"><rect width="88" height="73" rx="8" fill="#082432" stroke="#00e9fa" stroke-width="3"/><path d="M0 14H88 M0 59H88 M16 0V14 M34 0V14 M52 0V14 M70 0V14 M16 59V73 M34 59V73 M52 59V73 M70 59V73" stroke="#00e9fa" stroke-width="3"/><path d="M35 23L61 37 35 51Z" fill="#00e9fa"/></g>
+<text x="169" y="125" font-family="Segoe UI,Arial,sans-serif" font-size="66" font-weight="800" font-style="italic" fill="url(#metal)">DDVT Toolset</text>
+<text x="174" y="157" font-family="Segoe UI,Arial,sans-serif" font-size="16" letter-spacing="5" fill="#36e6f4">DOLBY VISION TOOLSET</text>
+<text x="63" y="216" font-family="Segoe UI,Arial,sans-serif" font-size="22" fill="#d0e7f2">Dolby Vision · HDR10+ · HEVC</text>
+<rect x="1" y="1" width="1198" height="308" rx="18" fill="none" stroke="#19788f" stroke-opacity=".65"/>
+</svg>

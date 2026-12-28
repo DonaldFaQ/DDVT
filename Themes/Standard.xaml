@@ -1,0 +1,290 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="BgColor">#061421</Color>
+  <SolidColorBrush x:Key="Bg" Color="{StaticResource BgColor}"/>
+  <Color x:Key="PanelColor">#0B2031</Color>
+  <SolidColorBrush x:Key="Panel" Color="{StaticResource PanelColor}"/>
+  <Color x:Key="Panel2Color">#0D2A3D</Color>
+  <SolidColorBrush x:Key="Panel2" Color="{StaticResource Panel2Color}"/>
+  <Color x:Key="AccentColor">#00D8E8</Color>
+  <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
+  <Color x:Key="AccentDarkColor">#007E9B</Color>
+  <SolidColorBrush x:Key="AccentDark" Color="{StaticResource AccentDarkColor}"/>
+  <Color x:Key="StatusTitleColor">#00D8E8</Color>
+  <SolidColorBrush x:Key="StatusTitle" Color="{StaticResource StatusTitleColor}"/>
+  <Color x:Key="TextColor">#F1F8FF</Color>
+  <SolidColorBrush x:Key="TextMain" Color="{StaticResource TextColor}"/>
+  <Color x:Key="MutedColor">#A9C0D1</Color>
+  <SolidColorBrush x:Key="TextMuted" Color="{StaticResource MutedColor}"/>
+  <Color x:Key="ThemeColor_0018789A">#0018789A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0018789A" Color="{StaticResource ThemeColor_0018789A}"/>
+  <Color x:Key="ThemeColor_002E4760">#002E4760</Color>
+  <SolidColorBrush x:Key="ThemeBrush_002E4760" Color="{StaticResource ThemeColor_002E4760}"/>
+  <Color x:Key="ThemeColor_006D83">#006D83</Color>
+  <SolidColorBrush x:Key="ThemeBrush_006D83" Color="{StaticResource ThemeColor_006D83}"/>
+  <Color x:Key="ThemeColor_00738B">#00738B</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00738B" Color="{StaticResource ThemeColor_00738B}"/>
+  <Color x:Key="ThemeColor_008FB9">#008FB9</Color>
+  <SolidColorBrush x:Key="ThemeBrush_008FB9" Color="{StaticResource ThemeColor_008FB9}"/>
+  <Color x:Key="ThemeColor_00B9CE">#00B9CE</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00B9CE" Color="{StaticResource ThemeColor_00B9CE}"/>
+  <Color x:Key="ThemeColor_00BFFF">#00BFFF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00BFFF" Color="{StaticResource ThemeColor_00BFFF}"/>
+  <Color x:Key="ThemeColor_00D6F1">#00D6F1</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00D6F1" Color="{StaticResource ThemeColor_00D6F1}"/>
+  <Color x:Key="ThemeColor_00D8E8">#00D8E8</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00D8E8" Color="{StaticResource ThemeColor_00D8E8}"/>
+  <Color x:Key="ThemeColor_00FFFFFF">#00FFFFFF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_00FFFFFF" Color="{StaticResource ThemeColor_00FFFFFF}"/>
+  <Color x:Key="ThemeColor_03131F">#03131F</Color>
+  <SolidColorBrush x:Key="ThemeBrush_03131F" Color="{StaticResource ThemeColor_03131F}"/>
+  <Color x:Key="ThemeColor_061421">#061421</Color>
+  <SolidColorBrush x:Key="ThemeBrush_061421" Color="{StaticResource ThemeColor_061421}"/>
+  <Color x:Key="ThemeColor_061923">#061923</Color>
+  <SolidColorBrush x:Key="ThemeBrush_061923" Color="{StaticResource ThemeColor_061923}"/>
+  <Color x:Key="ThemeColor_061E2D">#061E2D</Color>
+  <SolidColorBrush x:Key="ThemeBrush_061E2D" Color="{StaticResource ThemeColor_061E2D}"/>
+  <Color x:Key="ThemeColor_063C32">#063C32</Color>
+  <SolidColorBrush x:Key="ThemeBrush_063C32" Color="{StaticResource ThemeColor_063C32}"/>
+  <Color x:Key="ThemeColor_071827">#071827</Color>
+  <SolidColorBrush x:Key="ThemeBrush_071827" Color="{StaticResource ThemeColor_071827}"/>
+  <Color x:Key="ThemeColor_07566B">#07566B</Color>
+  <SolidColorBrush x:Key="ThemeBrush_07566B" Color="{StaticResource ThemeColor_07566B}"/>
+  <Color x:Key="ThemeColor_081925">#081925</Color>
+  <SolidColorBrush x:Key="ThemeBrush_081925" Color="{StaticResource ThemeColor_081925}"/>
+  <Color x:Key="ThemeColor_081D2B">#081D2B</Color>
+  <SolidColorBrush x:Key="ThemeBrush_081D2B" Color="{StaticResource ThemeColor_081D2B}"/>
+  <Color x:Key="ThemeColor_082332">#082332</Color>
+  <SolidColorBrush x:Key="ThemeBrush_082332" Color="{StaticResource ThemeColor_082332}"/>
+  <Color x:Key="ThemeColor_082837">#082837</Color>
+  <SolidColorBrush x:Key="ThemeBrush_082837" Color="{StaticResource ThemeColor_082837}"/>
+  <Color x:Key="ThemeColor_087A9A">#087A9A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_087A9A" Color="{StaticResource ThemeColor_087A9A}"/>
+  <Color x:Key="ThemeColor_087B70">#087B70</Color>
+  <SolidColorBrush x:Key="ThemeBrush_087B70" Color="{StaticResource ThemeColor_087B70}"/>
+  <Color x:Key="ThemeColor_087C96">#087C96</Color>
+  <SolidColorBrush x:Key="ThemeBrush_087C96" Color="{StaticResource ThemeColor_087C96}"/>
+  <Color x:Key="ThemeColor_091C2B">#091C2B</Color>
+  <SolidColorBrush x:Key="ThemeBrush_091C2B" Color="{StaticResource ThemeColor_091C2B}"/>
+  <Color x:Key="ThemeColor_092638">#092638</Color>
+  <SolidColorBrush x:Key="ThemeBrush_092638" Color="{StaticResource ThemeColor_092638}"/>
+  <Color x:Key="ThemeColor_092B3C">#092B3C</Color>
+  <SolidColorBrush x:Key="ThemeBrush_092B3C" Color="{StaticResource ThemeColor_092B3C}"/>
+  <Color x:Key="ThemeColor_092B3D">#092B3D</Color>
+  <SolidColorBrush x:Key="ThemeBrush_092B3D" Color="{StaticResource ThemeColor_092B3D}"/>
+  <Color x:Key="ThemeColor_0A1D2E">#0A1D2E</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0A1D2E" Color="{StaticResource ThemeColor_0A1D2E}"/>
+  <Color x:Key="ThemeColor_0B202C">#0B202C</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0B202C" Color="{StaticResource ThemeColor_0B202C}"/>
+  <Color x:Key="ThemeColor_0B3245">#0B3245</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0B3245" Color="{StaticResource ThemeColor_0B3245}"/>
+  <Color x:Key="ThemeColor_0B3448">#0B3448</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0B3448" Color="{StaticResource ThemeColor_0B3448}"/>
+  <Color x:Key="ThemeColor_0B526A">#0B526A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_0B526A" Color="{StaticResource ThemeColor_0B526A}"/>
+  <Color x:Key="ThemeColor_102B3E">#102B3E</Color>
+  <SolidColorBrush x:Key="ThemeBrush_102B3E" Color="{StaticResource ThemeColor_102B3E}"/>
+  <Color x:Key="ThemeColor_103341">#103341</Color>
+  <SolidColorBrush x:Key="ThemeBrush_103341" Color="{StaticResource ThemeColor_103341}"/>
+  <Color x:Key="ThemeColor_103649">#103649</Color>
+  <SolidColorBrush x:Key="ThemeBrush_103649" Color="{StaticResource ThemeColor_103649}"/>
+  <Color x:Key="ThemeColor_11384A">#11384A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_11384A" Color="{StaticResource ThemeColor_11384A}"/>
+  <Color x:Key="ThemeColor_11BFA6">#11BFA6</Color>
+  <SolidColorBrush x:Key="ThemeBrush_11BFA6" Color="{StaticResource ThemeColor_11BFA6}"/>
+  <Color x:Key="ThemeColor_123449">#123449</Color>
+  <SolidColorBrush x:Key="ThemeBrush_123449" Color="{StaticResource ThemeColor_123449}"/>
+  <Color x:Key="ThemeColor_123D35">#123D35</Color>
+  <SolidColorBrush x:Key="ThemeBrush_123D35" Color="{StaticResource ThemeColor_123D35}"/>
+  <Color x:Key="ThemeColor_12465A">#12465A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_12465A" Color="{StaticResource ThemeColor_12465A}"/>
+  <Color x:Key="ThemeColor_153342">#153342</Color>
+  <SolidColorBrush x:Key="ThemeBrush_153342" Color="{StaticResource ThemeColor_153342}"/>
+  <Color x:Key="ThemeColor_17242D">#17242D</Color>
+  <SolidColorBrush x:Key="ThemeBrush_17242D" Color="{StaticResource ThemeColor_17242D}"/>
+  <Color x:Key="ThemeColor_174157">#174157</Color>
+  <SolidColorBrush x:Key="ThemeBrush_174157" Color="{StaticResource ThemeColor_174157}"/>
+  <Color x:Key="ThemeColor_193847">#193847</Color>
+  <SolidColorBrush x:Key="ThemeBrush_193847" Color="{StaticResource ThemeColor_193847}"/>
+  <Color x:Key="ThemeColor_197493">#197493</Color>
+  <SolidColorBrush x:Key="ThemeBrush_197493" Color="{StaticResource ThemeColor_197493}"/>
+  <Color x:Key="ThemeColor_1D5065">#1D5065</Color>
+  <SolidColorBrush x:Key="ThemeBrush_1D5065" Color="{StaticResource ThemeColor_1D5065}"/>
+  <Color x:Key="ThemeColor_204757">#204757</Color>
+  <SolidColorBrush x:Key="ThemeBrush_204757" Color="{StaticResource ThemeColor_204757}"/>
+  <Color x:Key="ThemeColor_24536A">#24536A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_24536A" Color="{StaticResource ThemeColor_24536A}"/>
+  <Color x:Key="ThemeColor_26343D">#26343D</Color>
+  <SolidColorBrush x:Key="ThemeBrush_26343D" Color="{StaticResource ThemeColor_26343D}"/>
+  <Color x:Key="ThemeColor_263B4A">#263B4A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_263B4A" Color="{StaticResource ThemeColor_263B4A}"/>
+  <Color x:Key="ThemeColor_285369">#285369</Color>
+  <SolidColorBrush x:Key="ThemeBrush_285369" Color="{StaticResource ThemeColor_285369}"/>
+  <Color x:Key="ThemeColor_286178">#286178</Color>
+  <SolidColorBrush x:Key="ThemeBrush_286178" Color="{StaticResource ThemeColor_286178}"/>
+  <Color x:Key="ThemeColor_315969">#315969</Color>
+  <SolidColorBrush x:Key="ThemeBrush_315969" Color="{StaticResource ThemeColor_315969}"/>
+  <Color x:Key="ThemeColor_32D5B8">#32D5B8</Color>
+  <SolidColorBrush x:Key="ThemeBrush_32D5B8" Color="{StaticResource ThemeColor_32D5B8}"/>
+  <Color x:Key="ThemeColor_38FFFFFF">#38FFFFFF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_38FFFFFF" Color="{StaticResource ThemeColor_38FFFFFF}"/>
+  <Color x:Key="ThemeColor_394B57">#394B57</Color>
+  <SolidColorBrush x:Key="ThemeBrush_394B57" Color="{StaticResource ThemeColor_394B57}"/>
+  <Color x:Key="ThemeColor_3B7689">#3B7689</Color>
+  <SolidColorBrush x:Key="ThemeBrush_3B7689" Color="{StaticResource ThemeColor_3B7689}"/>
+  <Color x:Key="ThemeColor_4035D8E0">#4035D8E0</Color>
+  <SolidColorBrush x:Key="ThemeBrush_4035D8E0" Color="{StaticResource ThemeColor_4035D8E0}"/>
+  <Color x:Key="ThemeColor_42869A">#42869A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_42869A" Color="{StaticResource ThemeColor_42869A}"/>
+  <Color x:Key="ThemeColor_456574">#456574</Color>
+  <SolidColorBrush x:Key="ThemeBrush_456574" Color="{StaticResource ThemeColor_456574}"/>
+  <Color x:Key="ThemeColor_4CE9CF">#4CE9CF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_4CE9CF" Color="{StaticResource ThemeColor_4CE9CF}"/>
+  <Color x:Key="ThemeColor_50616C">#50616C</Color>
+  <SolidColorBrush x:Key="ThemeBrush_50616C" Color="{StaticResource ThemeColor_50616C}"/>
+  <Color x:Key="ThemeColor_536E80">#536E80</Color>
+  <SolidColorBrush x:Key="ThemeBrush_536E80" Color="{StaticResource ThemeColor_536E80}"/>
+  <Color x:Key="ThemeColor_688092">#688092</Color>
+  <SolidColorBrush x:Key="ThemeBrush_688092" Color="{StaticResource ThemeColor_688092}"/>
+  <Color x:Key="ThemeColor_6C8794">#6C8794</Color>
+  <SolidColorBrush x:Key="ThemeBrush_6C8794" Color="{StaticResource ThemeColor_6C8794}"/>
+  <Color x:Key="ThemeColor_81909A">#81909A</Color>
+  <SolidColorBrush x:Key="ThemeBrush_81909A" Color="{StaticResource ThemeColor_81909A}"/>
+  <Color x:Key="ThemeColor_8CCAD8">#8CCAD8</Color>
+  <SolidColorBrush x:Key="ThemeBrush_8CCAD8" Color="{StaticResource ThemeColor_8CCAD8}"/>
+  <Color x:Key="ThemeColor_91A9B5">#91A9B5</Color>
+  <SolidColorBrush x:Key="ThemeBrush_91A9B5" Color="{StaticResource ThemeColor_91A9B5}"/>
+  <Color x:Key="ThemeColor_A9C0D1">#A9C0D1</Color>
+  <SolidColorBrush x:Key="ThemeBrush_A9C0D1" Color="{StaticResource ThemeColor_A9C0D1}"/>
+  <Color x:Key="ThemeColor_A9FFFFFF">#A9FFFFFF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_A9FFFFFF" Color="{StaticResource ThemeColor_A9FFFFFF}"/>
+  <Color x:Key="ThemeColor_D8FFF6">#D8FFF6</Color>
+  <SolidColorBrush x:Key="ThemeBrush_D8FFF6" Color="{StaticResource ThemeColor_D8FFF6}"/>
+  <Color x:Key="ThemeColor_DA03131D">#DA03131D</Color>
+  <SolidColorBrush x:Key="ThemeBrush_DA03131D" Color="{StaticResource ThemeColor_DA03131D}"/>
+  <Color x:Key="ThemeColor_E1EBEF">#E1EBEF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_E1EBEF" Color="{StaticResource ThemeColor_E1EBEF}"/>
+  <Color x:Key="ThemeColor_F1F8FF">#F1F8FF</Color>
+  <SolidColorBrush x:Key="ThemeBrush_F1F8FF" Color="{StaticResource ThemeColor_F1F8FF}"/>
+  <Color x:Key="SuccessBackgroundColor">#063C32</Color>
+  <SolidColorBrush x:Key="SuccessBackground" Color="{StaticResource SuccessBackgroundColor}"/>
+  <Color x:Key="SuccessBorderColor">#13B98A</Color>
+  <SolidColorBrush x:Key="SuccessBorder" Color="{StaticResource SuccessBorderColor}"/>
+  <Color x:Key="WarningTextColor">#FFC04D</Color>
+  <SolidColorBrush x:Key="WarningText" Color="{StaticResource WarningTextColor}"/>
+  <Color x:Key="ActiveStatusBackgroundColor">#063447</Color>
+  <SolidColorBrush x:Key="ActiveStatusBackground" Color="{StaticResource ActiveStatusBackgroundColor}"/>
+  <Color x:Key="HoverSurfaceColor">#12465A</Color>
+  <SolidColorBrush x:Key="HoverSurface" Color="{StaticResource HoverSurfaceColor}"/>
+  <Color x:Key="WarningBorderColor">#C58D36</Color>
+  <SolidColorBrush x:Key="WarningBorder" Color="{StaticResource WarningBorderColor}"/>
+  <Color x:Key="InactiveStatusBackgroundColor">#092638</Color>
+  <SolidColorBrush x:Key="InactiveStatusBackground" Color="{StaticResource InactiveStatusBackgroundColor}"/>
+  <Color x:Key="SuccessTextColor">#56E6B7</Color>
+  <SolidColorBrush x:Key="SuccessText" Color="{StaticResource SuccessTextColor}"/>
+  <Color x:Key="WarningBackgroundColor">#49371F</Color>
+  <SolidColorBrush x:Key="WarningBackground" Color="{StaticResource WarningBackgroundColor}"/>
+  <Color x:Key="Ui153342Color">#153342</Color>
+  <SolidColorBrush x:Key="Ui153342" Color="{StaticResource Ui153342Color}"/> 
+  <Color x:Key="Ui176075Color">#176075</Color>
+  <SolidColorBrush x:Key="Ui176075" Color="{StaticResource Ui176075Color}"/> 
+  <Color x:Key="Ui226878Color">#226878</Color>
+  <SolidColorBrush x:Key="Ui226878" Color="{StaticResource Ui226878Color}"/> 
+  <Color x:Key="Ui006D83Color">#006D83</Color>
+  <SolidColorBrush x:Key="Ui006D83" Color="{StaticResource Ui006D83Color}"/> 
+  <Color x:Key="Ui007E9BColor">#007E9B</Color>
+  <SolidColorBrush x:Key="Ui007E9B" Color="{StaticResource Ui007E9BColor}"/> 
+  <Color x:Key="Ui00D8E8Color">#00D8E8</Color>
+  <SolidColorBrush x:Key="Ui00D8E8" Color="{StaticResource Ui00D8E8Color}"/> 
+  <Color x:Key="Ui061E2DColor">#061E2D</Color>
+  <SolidColorBrush x:Key="Ui061E2D" Color="{StaticResource Ui061E2DColor}"/> 
+  <Color x:Key="Ui063C32Color">#063C32</Color>
+  <SolidColorBrush x:Key="Ui063C32" Color="{StaticResource Ui063C32Color}"/> 
+  <Color x:Key="Ui071724Color">#071724</Color>
+  <SolidColorBrush x:Key="Ui071724" Color="{StaticResource Ui071724Color}"/> 
+  <Color x:Key="Ui087C96Color">#087C96</Color>
+  <SolidColorBrush x:Key="Ui087C96" Color="{StaticResource Ui087C96Color}"/> 
+  <Color x:Key="Ui12404DColor">#12404D</Color>
+  <SolidColorBrush x:Key="Ui12404D" Color="{StaticResource Ui12404DColor}"/> 
+  <Color x:Key="Ui126C55Color">#126C55</Color>
+  <SolidColorBrush x:Key="Ui126C55" Color="{StaticResource Ui126C55Color}"/> 
+  <Color x:Key="Ui13B98AColor">#13B98A</Color>
+  <SolidColorBrush x:Key="Ui13B98A" Color="{StaticResource Ui13B98AColor}"/> 
+  <Color x:Key="Ui238B91Color">#238B91</Color>
+  <SolidColorBrush x:Key="Ui238B91" Color="{StaticResource Ui238B91Color}"/> 
+  <Color x:Key="Ui28788AColor">#28788A</Color>
+  <SolidColorBrush x:Key="Ui28788A" Color="{StaticResource Ui28788AColor}"/> 
+  <Color x:Key="Ui35D89EColor">#35D89E</Color>
+  <SolidColorBrush x:Key="Ui35D89E" Color="{StaticResource Ui35D89EColor}"/> 
+  <Color x:Key="Ui49371FColor">#49371F</Color>
+  <SolidColorBrush x:Key="Ui49371F" Color="{StaticResource Ui49371FColor}"/> 
+  <Color x:Key="Ui55E6B7Color">#55E6B7</Color>
+  <SolidColorBrush x:Key="Ui55E6B7" Color="{StaticResource Ui55E6B7Color}"/> 
+  <Color x:Key="Ui56D8E6Color">#56D8E6</Color>
+  <SolidColorBrush x:Key="Ui56D8E6" Color="{StaticResource Ui56D8E6Color}"/> 
+  <Color x:Key="Ui56E6B7Color">#56E6B7</Color>
+  <SolidColorBrush x:Key="Ui56E6B7" Color="{StaticResource Ui56E6B7Color}"/> 
+  <Color x:Key="Ui851C29Color">#851C29</Color>
+  <SolidColorBrush x:Key="Ui851C29" Color="{StaticResource Ui851C29Color}"/> 
+  <Color x:Key="UiB8F7E5Color">#B8F7E5</Color>
+  <SolidColorBrush x:Key="UiB8F7E5" Color="{StaticResource UiB8F7E5Color}"/> 
+  <Color x:Key="UiC58D36Color">#C58D36</Color>
+  <SolidColorBrush x:Key="UiC58D36" Color="{StaticResource UiC58D36Color}"/> 
+  <Color x:Key="UiC83D47Color">#C83D47</Color>
+  <SolidColorBrush x:Key="UiC83D47" Color="{StaticResource UiC83D47Color}"/> 
+  <Color x:Key="UiDBEAF3Color">#DBEAF3</Color>
+  <SolidColorBrush x:Key="UiDBEAF3" Color="{StaticResource UiDBEAF3Color}"/> 
+  <Color x:Key="UiDFFFF4Color">#DFFFF4</Color>
+  <SolidColorBrush x:Key="UiDFFFF4" Color="{StaticResource UiDFFFF4Color}"/> 
+  <Color x:Key="UiE7FFF5Color">#E7FFF5</Color>
+  <SolidColorBrush x:Key="UiE7FFF5" Color="{StaticResource UiE7FFF5Color}"/> 
+  <Color x:Key="UiFFC04DColor">#FFC04D</Color>
+  <SolidColorBrush x:Key="UiFFC04D" Color="{StaticResource UiFFC04DColor}"/> 
+  <Color x:Key="UiFFFFC04DColor">#FFFFC04D</Color>
+  <SolidColorBrush x:Key="UiFFFFC04D" Color="{StaticResource UiFFFFC04DColor}"/> 
+  <Color x:Key="AreaMatchOverlayColor">#6E55E6B7</Color>
+  <SolidColorBrush x:Key="AreaMatchOverlay" Color="{StaticResource AreaMatchOverlayColor}"/> 
+  <Color x:Key="AreaMismatchOverlayColor">#6EFFC04D</Color>
+  <SolidColorBrush x:Key="AreaMismatchOverlay" Color="{StaticResource AreaMismatchOverlayColor}"/> 
+  <Color x:Key="AreaSelectionOverlayColor">#2D00B9CE</Color>
+  <SolidColorBrush x:Key="AreaSelectionOverlay" Color="{StaticResource AreaSelectionOverlayColor}"/> 
+  <Color x:Key="AreaSelectionBorderColor">#00DAEA</Color>
+  <SolidColorBrush x:Key="AreaSelectionBorder" Color="{StaticResource AreaSelectionBorderColor}"/> 
+  <Color x:Key="AreaLabelBackgroundColor">#D2061421</Color>
+  <SolidColorBrush x:Key="AreaLabelBackground" Color="{StaticResource AreaLabelBackgroundColor}"/> 
+  <Color x:Key="IconHaloColor">#0B2938</Color>
+  <SolidColorBrush x:Key="IconHalo" Color="{StaticResource IconHaloColor}"/> 
+  <Color x:Key="CancelTextColor">#FFFFFF</Color>
+  <SolidColorBrush x:Key="CancelText" Color="{StaticResource CancelTextColor}"/>
+  <Color x:Key="FlagWhiteColor">#FFFFFF</Color>
+  <SolidColorBrush x:Key="FlagWhite" Color="{StaticResource FlagWhiteColor}"/> 
+  <Color x:Key="LetterboxMatteColor">#000000</Color>
+  <SolidColorBrush x:Key="LetterboxMatte" Color="{StaticResource LetterboxMatteColor}"/> 
+  <Color x:Key="CancelFillTopColor">#B92B36</Color>
+  <SolidColorBrush x:Key="CancelFillTop" Color="{StaticResource CancelFillTopColor}"/> 
+  <Color x:Key="CancelFillBottomColor">#851C29</Color>
+  <SolidColorBrush x:Key="CancelFillBottom" Color="{StaticResource CancelFillBottomColor}"/> 
+  <Color x:Key="CancelEdgeColor">#D74950</Color>
+  <SolidColorBrush x:Key="CancelEdge" Color="{StaticResource CancelEdgeColor}"/> 
+  <Color x:Key="ClearSurfaceColor">#00000000</Color>
+  <SolidColorBrush x:Key="ClearSurface" Color="{StaticResource ClearSurfaceColor}"/> 
+  <Color x:Key="WordmarkStartColor">#FFFFFF</Color>
+  <Color x:Key="WordmarkEndColor">#00D8E8</Color>
+  <Color x:Key="FlagStripeRedColor">#B31942</Color>
+  <SolidColorBrush x:Key="FlagStripeRed" Color="{StaticResource FlagStripeRedColor}"/> 
+  <Color x:Key="FlagCantonBlueColor">#193765</Color>
+  <SolidColorBrush x:Key="FlagCantonBlue" Color="{StaticResource FlagCantonBlueColor}"/> 
+  <Color x:Key="GeneratorSelectorFillColor">#006A82</Color>
+  <SolidColorBrush x:Key="GeneratorSelectorFill" Color="{StaticResource GeneratorSelectorFillColor}"/> 
+  <Color x:Key="GeneratorSelectorBorderColor">#00D8E8</Color>
+  <SolidColorBrush x:Key="GeneratorSelectorBorder" Color="{StaticResource GeneratorSelectorBorderColor}"/> 
+  <Color x:Key="GeneratorSelectorTextColor">#F1F8FF</Color>
+  <SolidColorBrush x:Key="GeneratorSelectorText" Color="{StaticResource GeneratorSelectorTextColor}"/> 
+  <Color x:Key="HybridSkippedTextColor">#FFE06B</Color>
+  <SolidColorBrush x:Key="HybridSkippedText" Color="{StaticResource HybridSkippedTextColor}"/>
+  <Color x:Key="HybridSkippedBorderColor">#EAC748</Color>
+  <SolidColorBrush x:Key="HybridSkippedBorder" Color="{StaticResource HybridSkippedBorderColor}"/>
+  <Color x:Key="HybridSkippedBackgroundColor">#30290F</Color>
+  <SolidColorBrush x:Key="HybridSkippedBackground" Color="{StaticResource HybridSkippedBackgroundColor}"/>
+  <Color x:Key="LogYellowColor">#FFD700</Color>
+  <SolidColorBrush x:Key="LogYellow" Color="{StaticResource LogYellowColor}"/>
+</ResourceDictionary>

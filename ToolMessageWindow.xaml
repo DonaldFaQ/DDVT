@@ -1,0 +1,30 @@
+<Window x:Class="DDVT.Toolset.ToolMessageWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DDVT-Toolset" Width="560" SizeToContent="Height" MinWidth="440" MaxWidth="720" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize" Background="{DynamicResource Bg}" Foreground="{DynamicResource TextMain}">
+    <Border Margin="8" Padding="22" CornerRadius="14" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource AccentDark}" BorderThickness="1.5">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="IconBorder" Width="42" Height="42" CornerRadius="12" Background="{DynamicResource ThemeBrush_11384A}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Margin="0,0,13,0">
+                    <TextBlock x:Name="IconText" Text="i" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock x:Name="HeadingText" FontSize="21" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <ScrollViewer x:Name="MessageScroll" Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto" Margin="0,10,0,10">
+                <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
+            </ScrollViewer>
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <CheckBox x:Name="DismissOption" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"><TextBlock x:Name="DismissOptionText" Style="{StaticResource DdvtPlaceholderTextBase}" FontSize="14" VerticalAlignment="Center" /></CheckBox>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,0">
+                <Button x:Name="SaveCommandsButton" MinWidth="120" Margin="0,0,10,0" Click="SaveCommands_Click" Visibility="Collapsed" />
+                <Button x:Name="NoButton" MinWidth="106" Margin="0,0,10,0" IsCancel="True" Click="No_Click" Visibility="Collapsed" />
+                <Button x:Name="OkButton" MinWidth="106" IsDefault="True" Click="Ok_Click" />
+                <Button x:Name="YesButton" MinWidth="126" Style="{StaticResource DdvtPrimaryButton}" Background="{DynamicResource Accent}" Foreground="{DynamicResource ThemeBrush_03131F}" FontWeight="Bold" IsDefault="False" Click="Yes_Click" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

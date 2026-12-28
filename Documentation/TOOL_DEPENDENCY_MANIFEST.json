@@ -1,0 +1,177 @@
+{
+  "DDVT_DEMUXER.cmd": {
+    "required_external_tools": [
+      "dovi_meta.exe",
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "jq-win64.exe",
+      "mediainfo.exe",
+      "mp4box.exe"
+    ],
+    "present_in_archive": [
+      "dovi_meta.exe",
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "jq-win64.exe",
+      "mediainfo.exe",
+      "mp4box.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_FILEINFO.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "ImageMagick\\magick.exe",
+      "jq-win64.exe",
+      "madVR\\madMeasureHDR.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "ImageMagick\\magick.exe",
+      "jq-win64.exe",
+      "madVR\\madMeasureHDR.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_GENERATOR.cmd": {
+    "required_external_tools": [
+      "cm_analyze.exe",
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "HDRMetadataEditor.exe",
+      "ImageMagick\\magick.exe",
+      "jq-win64.exe",
+      "mediainfo.exe",
+      "metafier.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "present_in_archive": [
+      "cm_analyze.exe",
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "HDRMetadataEditor.exe",
+      "ImageMagick\\magick.exe",
+      "jq-win64.exe",
+      "mediainfo.exe",
+      "metafier.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_HYBRID.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "HDR10Plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "HDR10Plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_INJECTOR.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "Python\\Python.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_MEDIAINFO.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "mediainfo.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "mediainfo.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_MKVTOMP4.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "mp4muxer.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "ffprobe.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe",
+      "mp4muxer.exe"
+    ],
+    "not_found_in_archive": []
+  },
+  "DDVT_OPTIONS.cmd": {
+    "required_external_tools": [],
+    "present_in_archive": [],
+    "not_found_in_archive": []
+  },
+  "DDVT_REMOVER.cmd": {
+    "required_external_tools": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe"
+    ],
+    "present_in_archive": [
+      "dovi_tool.exe",
+      "ffmpeg.exe",
+      "hdr10plus_tool.exe",
+      "mediainfo.exe",
+      "mp4box.exe"
+    ],
+    "not_found_in_archive": []
+  }
+}

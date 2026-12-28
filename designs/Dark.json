@@ -1,0 +1,162 @@
+{
+  "Name": "Dark",
+  "Effects": {
+    "GlossTintLevel": 0, // -100 - 100 percent, step 1
+    "GlassTintLevel": 0, // -100 - 100 percent, step 1
+    "AnimatedMetadataBadgeBorder": true, // true | false
+    "MetadataBadgeDuration": 4, // 0.5 - 10 seconds, step 0.5
+    "VectorGraphics": true, // true | false
+    "VectorGlow": true, // true | false
+    "VectorGlowIntensity": 35, // 1 - 100 percent, step 1
+    "TextShadow": "None", // None | Subtle | Strong | Glow
+    "GlassEffects": true, // true | false
+    "StaticGloss": true, // true | false
+    "GlassIntensity": 60, // 1 - 100 percent, step 1
+    "StaticGlossIntensity": 70, // 1 - 100 percent, step 1
+    "TileHoverGloss": true, // true | false
+    "TileHoverStopOnLeave": true, // true | false
+    "TileHoverDuration": 2.5 // 0.7 - 4.0 seconds, step 0.1
+  },
+  "Colors": {
+    // Surface
+    "SurfaceWindow": "#1F1F1F",
+    "SurfacePanel": "#1F1F1F",
+    "SurfaceTile": "#303030",
+    "SurfaceNavigation": "#DA232323",
+    "SurfaceIconHalo": "#1F1F1F",
+    "BorderDefault": "#707070",
+
+    // Accent
+    "AccentPrimary": "#969DA4",
+    "AccentDark": "#414141",
+    "WordmarkStart": "#FAFAFA",
+    "WordmarkEnd": "#969DA4",
+
+    // Buttons
+    "ButtonNormal": "#303030",
+    "ButtonHover": "#484848",
+    "ButtonPressed": "#414141",
+    "ButtonDisabled": "#1F1F1F",
+    "SwitchKnob": "#DFFFF4",
+
+    // Badges
+    "BadgeIdleBackground": "#303030",
+    "BadgeIdleBorder": "#62666A",
+    "BadgeIdleText": "#D4D7DA",
+    "BadgeWorkingBackground": "#29343D",
+    "BadgeWorkingBorder": "#657E90",
+    "BadgeWorkingText": "#B6CDDE",
+    "BadgeReadyBackground": "#193329",
+    "BadgeReadyBorder": "#39845E",
+    "BadgeReadyText": "#82D5A5",
+    "BadgeWarningBackground": "#392C1C",
+    "BadgeWarningBorder": "#B77B2D",
+    "BadgeWarningText": "#F2BA65",
+    "BadgeSkippedBackground": "#322F1D",
+    "BadgeSkippedBorder": "#998A37",
+    "BadgeSkippedText": "#DACA74",
+
+    // Text
+    "TextPrimary": "#FAFAFA",
+    "TextSecondary": "#FAFAFA",
+    "TextOnAccent": "#111111",
+    "TextOnSelectedControl": "#FAFAFA",
+
+    // Effects
+    "HeaderLineStart": "#002E3133",
+    "HeaderLineEnd": "#002E3133",
+    "GlossTransparent": "#002E3133",
+    "GlossMiddle": "#38CCCCCC",
+    "GlossHighlight": "#A9CCCCCC",
+    "SurfaceTransparent": "#00000000",
+    "LogAnimation": "#402E3133",
+
+    // Special elements
+    "ActiveAreaLabelBackground": "#D21F1F1F",
+    "ActiveAreaSelection": "#402E3133",
+    "ActiveAreaMatch": "#6E55E6B7",
+    "ActiveAreaWarning": "#6EFFC04D",
+    "CancelHover": "#C83D47",
+    "CancelGradientStart": "#B92B36",
+    "CancelGradientEnd": "#851C29",
+    "CancelBorder": "#D74950",
+    "CancelText": "#FFFFFF",
+    "LetterboxMatte": "#000000",
+    "GeneratorSelection": "#626262",
+    "FlagStripeRed": "#B31942",
+    "FlagCantonBlue": "#653D19",
+    "LogWarning": "#FFE06B",
+
+    // Component colors
+    "ButtonTextPrimary": "#FAFAFA",
+    "ButtonBackground": "#303030",
+    "ButtonBorderDefault": "#707070",
+    "ButtonHoverBackground": "#484848",
+    "ButtonAccentPrimary": "#969DA4",
+    "NavigationButtonSurfaceTransparent": "#00000000",
+    "NavigationButtonButtonHover": "#484848",
+    "NavigationButtonAccentPrimary": "#969DA4",
+    "DropdownTextPrimary": "#FAFAFA",
+    "DropdownSurfaceWindow": "#1F1F1F",
+    "DropdownBorderDefault": "#707070",
+    "DropdownAccentPrimary": "#969DA4",
+    "DropdownButtonNormal": "#303030",
+    "DropdownAccentDark": "#414141",
+    "DropdownSurfaceTransparent": "#00000000",
+    "DropdownButtonHover": "#484848",
+    "InputSurfaceWindow": "#1F1F1F",
+    "InputTextPrimary": "#FAFAFA",
+    "InputAccentPrimary": "#969DA4",
+    "InputBorderDefault": "#707070",
+    "SwitchText": "#FAFAFA",
+    "SwitchFrameBorder": "#707070",
+    "SwitchFrameBackground": "#1F1F1F",
+    "SwitchOffBackground": "#303030",
+    "SwitchOffBorder": "#707070",
+    "SwitchOffKnob": "#FAFAFA",
+    "SwitchOnKnob": "#DFFFF4",
+    "SwitchOnBackground": "#063C32",
+    "SwitchActiveFrameBorder": "#707070",
+    "SwitchActiveFrameBackground": "#484848",
+    "ProgressBorderDefault": "#707070",
+    "StatusFrameBorderDefault": "#707070",
+    "StatusProgressBorderDefault": "#707070",
+    "ScrollArrowTextPrimary": "#FAFAFA",
+    "ScrollArrowSurfaceTransparent": "#00000000",
+    "ScrollArrowBorderDefault": "#707070",
+    "ScrollArrowButtonPressed": "#414141",
+    "ScrollThumbBorderDefault": "#707070",
+    "SliderBorderDefault": "#707070",
+    "SliderFillAccentPrimary": "#969DA4",
+    "SliderThumbAccentPrimary": "#969DA4",
+    "GeneratorSelectorTextPrimary": "#FAFAFA",
+    "GeneratorSelectorSurfaceWindow": "#1F1F1F",
+    "GeneratorSelectorBorderDefault": "#707070",
+    "GeneratorSelectorGeneratorSelection": "#626262",
+    "GeneratorSelectorAccentPrimary": "#969DA4",
+    "GeneratorSelectorButtonNormal": "#303030",
+    "GeneratorSelectorTextSecondary": "#FAFAFA",
+    "TabTextSecondary": "#FAFAFA",
+    "TabSurfacePanel": "#1F1F1F",
+    "TabBorderDefault": "#707070",
+    "TabAccentPrimary": "#969DA4",
+    "TabButtonHover": "#484848",
+    "TabTextPrimary": "#FAFAFA",
+    "FileInputSurfaceWindow": "#1F1F1F",
+    "FileInputBorderDefault": "#707070",
+    "OutputPathAccentPrimary": "#969DA4",
+    "ProgressFill": "#168CFF",
+    "ProgressFillDark": "#005AC8",
+    "ProgressTrack": "#1F1F1F",
+    "ProgressGloss": "#A9CCCCCC",
+    "TileHover": "#969696",
+    "TileText": "#FAFAFA",
+    "TileBorder": "#707070",
+    "TileIcon": "#969DA4",
+    "TileTextSecondary": "#FAFAFA",
+    "TileIconBorder": "#414141",
+    "TileIconBackground": "#1F1F1F",
+    // Input placeholders,
+    "PlaceholderText": "#939393"
+}
+}
