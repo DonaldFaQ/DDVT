@@ -29,7 +29,9 @@ public sealed record RemoverSource(MediaFileIdentity File, VideoAnalysisResult V
     public bool CanConvertMp4 => Path.GetExtension(File.FullPath).Equals(".mkv", StringComparison.OrdinalIgnoreCase)
         && !Video.IsRawElementaryStream && !Video.IsEnhancementLayer &&
         (Video.VideoCount == "1" && !Dual || IsProfile7 && Dual && Video.VideoTracks.Count == 2);
-    public bool CanFakeProfile => CanConvertMp4 && (Video.RpuProfile == "8" || Video.DolbyVisionProfile.StartsWith("Profile 8"));
+    public bool CanFakeProfile => CanConvertMp4 && (string.IsNullOrWhiteSpace(Video.RpuProfile)
+        ? System.Text.RegularExpressions.Regex.IsMatch(Video.DolbyVisionProfile, @"^Profile 8(?:\.|\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        : System.Text.RegularExpressions.Regex.IsMatch(Video.RpuProfile, @"^8(?:\.|$)"));
     public bool Dual => Video.StreamLayout?.IsDualLayer == true;
     public int BaseOrdinal => Dual && Video.StreamLayout!.BaseLayerIndex > Video.StreamLayout.EnhancementLayerIndex ? 1 : 0;
     public bool Hdr => Video.DetectedFormat.Contains("HDR10+") || Video.VideoTracks.Any(t => t.DetectedFormat.Contains("HDR10+"));

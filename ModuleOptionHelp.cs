@@ -44,6 +44,7 @@ internal static class ModuleOptionHelp
         "MKVtoMP4" => [
             E("Convert audio", "ConvertAudio", "Audio conversion offers E-AC-3, AC-3 or AAC. With conversion off, compatible audio is copied. Review subtitle compatibility with the destination player."),
             E("Fake Profile 5", "FakeProfile", "Fake Profile 5 changes signaling for supported Profile 8 streams in MP4. Use it only when your playback device requires this signaling."),
+            E("Save video in Dual Layer mode", null, "When enabled, save the Dolby Vision base and enhancement layers in separate video tracks. When disabled, save both layers in one video track."),
             E("Output", "RemovalDestination")
         ],
         "Generator" => [

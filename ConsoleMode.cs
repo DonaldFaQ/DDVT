@@ -41,9 +41,9 @@ internal static class ConsoleMode
         ["-demux"] = ["--bl", "--el", "--rpu", "--hdr", "--conv=", "--crop", "--gen", "--cm=", "--skip", "--nohdr"],
         ["-remove"] = ["--dv", "--hdr"],
         ["-hybrid"] = ["-i=", "--dv=", "--hdr=", "--cm=", "--delay=", "--area=", "--fps=", "--l6=", "--scfix", "--no-scfix", "--raw"],
-        ["-mkvtomp4"] = ["--audio=", "--fakep8"],
+        ["-mkvtomp4"] = ["--audio=", "--fakep5", "--fakep8", "--p7-dual-track"],
         ["-generate"] = ["--type=", "--area=", "--crop", "--fps=", "--display=", "--denoise=", "--tune=", "--frames", "--l6", "--l9", "--nol2", "--validate-xml", "--trim-template=", "--original-rpu=", "--scenes=", "--mux", "--xml", "--plot", "--device=", "--metric=", "--threshold=", "--minlen=", "--probes=", "--sample=", "--scale=", "--no-crop", "--json"],
-        ["-mediainfo"] = ["--activearea", "--scenecuts", "--1080="],
+        ["-mediainfo"] = ["--activearea", "--scenecuts", "--playlist="],
     };
 
     private static Arguments Parse(string[] args)
@@ -177,7 +177,7 @@ internal static class ConsoleMode
                 using (disc)
                 {
                     if (playlists.Count == 0) throw new UsageException(T("No Blu-ray playlists found."));
-                    string? requested = a.Get("--1080");
+                    string? requested = a.Get("--playlist");
                     string name = requested is null ? "" : Path.GetFileName(requested);
                     if (name.Length > 0 && !name.EndsWith(".mpls", StringComparison.OrdinalIgnoreCase)) name += ".mpls";
                     var selected = requested is null ? playlists[0] :
@@ -188,7 +188,7 @@ internal static class ConsoleMode
                     a = a with { Source = clip };
                 }
             }
-            else if (a.Has("--1080"))
+            else if (a.Has("--playlist"))
                 throw new UsageException(T("The playlist option requires a Blu-ray source."));
             var identity = await new MediaFileIdentityProvider().CreateAsync(a.Source, token);
             bool bin = Path.GetExtension(a.Source).Equals(".bin", StringComparison.OrdinalIgnoreCase);
@@ -237,7 +237,7 @@ internal static class ConsoleMode
                     int audio = mp4 && a.Has("--audio") ? Choice(a, "--audio", "copy", "copy", "eac3", "ac3", "aac") switch
                         { "eac3" => 1, "ac3" => 2, "aac" => 3, _ => 0 } : 0;
                     await new RemoverWorkflow(tools, runner).RunAsync(source, removal, a.Output!, false, _ => { },
-                        p => { if (p.Percent is int n) Progress(n); }, token, mp4 ? new Mp4OptionsData(audio, a.Has("--fakep8")) : null);
+                        p => { if (p.Percent is int n) Progress(n); }, token, mp4 ? new Mp4OptionsData(audio, a.Has("--fakep5") || a.Has("--fakep8"), a.Has("--p7-dual-track")) : null);
                     break;
                 }
                 case "-inject":
@@ -411,7 +411,8 @@ Usage: DDVT-Toolset.exe -i "video.mkv" -module [options] -o "output"
   --cm 29|40           CM version for generation.
 -mkvtomp4             Convert MKV to MP4.
   --audio copy|eac3|ac3|aac
-  --fakep8            Enable the profile 8 compatibility option.
+  --fakep5            Enable Fake Profile 5 signaling for supported Profile 8 sources.
+  --p7-dual-track     Save Profile 7 layers in separate video tracks.
 -generate             Generate Dolby Vision or HDR10+ metadata.
   --type dv|hdr10p     Generation type (default: dv).
   --mux --plot         Mux into video or export a plot.
@@ -428,7 +429,7 @@ Usage: DDVT-Toolset.exe -i "video.mkv" -module [options] -o "output"
   --threshold N --minlen N --probes N --sample 1..8 --scale 1..4 --no-crop
                        HDR10+ analysis settings.
 -mediainfo            Analyze source.
-  --1080 PLAYLIST      Select a Blu-ray MPLS playlist (default: longest).
+  --playlist PLAYLIST      Select a Blu-ray MPLS playlist (default: longest).
   --activearea --scenecuts
   -o FILE             Write the MediaInfo report as TXT or JSON by extension.
 -inject / -hybrid:
