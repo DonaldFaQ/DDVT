@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using DDVT.Toolset.Core.Processes;
 using DDVT.Toolset.Core.Tools;
 using DDVT.Toolset.Core.Settings;

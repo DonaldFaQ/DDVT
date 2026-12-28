@@ -32,13 +32,15 @@ public partial class SceneDelayWindow : Window
         int.TryParse(DelayBox.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value);
         bool valid = DelayBox.Text.Length == 0 || int.TryParse(DelayBox.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
         bool match = valid && _measured.HasValue && value == _measured;
-        bool noCorrectionNeeded = valid && value == 0;
+        bool noCorrectionNeeded = valid && value == 0 && _measured == 0;
         Question.Visibility = CorrectionButtons.Visibility = noCorrectionNeeded
             ? Visibility.Collapsed : Visibility.Visible;
-        var color = DdvtPalette.Get(noCorrectionNeeded || match ? "SuccessText" : "WarningText");
+        var color = DdvtPalette.Get(noCorrectionNeeded ? "SuccessText" : "WarningText");
         StateBorder.BorderBrush = StateText.Foreground = Notice.Foreground = color;
         StateBorder.BorderThickness = new Thickness(1);
-        StateText.Text = noCorrectionNeeded ? T("✓ Delay is correct") : _measured is null ? T("⚠ Delay could not be determined.") : match ? T("✓ Delay matches the measurement") : T("⚠ Delay differs from the measurement");
+        StateText.Text = _measured is long offset && offset != 0
+            ? T("⚠ Offset of {0} frames detected", offset.ToString("+0;-0;0", CultureInfo.InvariantCulture))
+            : noCorrectionNeeded ? T("✓ Delay is correct") : _measured is null ? T("⚠ Delay could not be determined.") : T("⚠ Delay differs from the measurement");
         Notice.Text = !valid ? "" : noCorrectionNeeded ? "" : _measured is null ? T("⚠ No reliable delay was detected.") : match
             ? T("The entered delay matches the detected offset.")
             : T("⚠ The entered delay differs from the detected offset.");

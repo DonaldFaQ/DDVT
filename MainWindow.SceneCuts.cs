@@ -78,9 +78,22 @@ public partial class MainWindow
             : T("Video is not frame-identical to the RPU. Delay: unavailable."));
         bool canCorrect = _currentModule == "MediaInfo" && CanRepairSceneCuts(InputPath.Text.Trim()) && (result.Delay is null || result.Delay is long d && d >= int.MinValue && d <= int.MaxValue);
         SceneCutStatusTitle.Cursor = canCorrect ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow;
-        SceneCutStatusPanel.ToolTip = canCorrect
+        string tooltip = canCorrect
             ? string.Join(Environment.NewLine, lines) + Environment.NewLine + Environment.NewLine + T("Click to correct the RPU delay.")
             : string.Join(Environment.NewLine, lines);
+        SceneCutStatusPanel.ToolTip = CreateSceneCutInfoToolTip(tooltip);
+        SceneCutStatusPanel.Cursor = canCorrect ? System.Windows.Input.Cursors.Hand : DdvtInfoCursor.Info;
+    }
+    private static System.Windows.Controls.ToolTip CreateSceneCutInfoToolTip(string message)
+    {
+        var text = new System.Windows.Controls.TextBlock
+        {
+            Text = "! " + message,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 560
+        };
+        text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "HybridSkippedText");
+        return new System.Windows.Controls.ToolTip { Content = text };
     }
     private async void SceneDelayStatus_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -104,7 +117,7 @@ public partial class MainWindow
     {
         if (_currentVideoAnalysis is not { } video) return;
         var choice = SceneCutChoiceWindow.Choose(this, video.HasDolbyVision, video.HasHdr10Plus);
-        if (choice == SceneCutMetadata.None) return;
+        if (choice == SceneCutMetadata.None || !ConfirmSceneCutNotice()) return;
         if (choice == SceneCutMetadata.Both && DDVT.Toolset.Core.Settings.ProcessingSettings.BatchParallelism > 1)
         {
             using var cancellation = new CancellationTokenSource();

@@ -71,7 +71,7 @@ public partial class MainWindow
         if (initializationError != null) OptionsError(initializationError);
         var data = AppSettings.LoadModule("Options");
         string Read(string key, string fallback) => data[key]?.ToString() ?? fallback;
-        var navigation = new StackPanel { Width = 180 };
+        var navigation = new StackPanel { Width = 240 };
         var navDock = new DockPanel { LastChildFill = false };
         DockPanel.SetDock(navigation, Dock.Top);
         navDock.Children.Add(navigation);
@@ -113,7 +113,7 @@ public partial class MainWindow
             object content = T(label);
             if (label is "Folders" or "Tools")
             {
-                var row = new DockPanel { Width = 150, LastChildFill = true };
+                var row = new DockPanel { Width = 190, LastChildFill = true };
                 var dot = new System.Windows.Shapes.Ellipse
                 {
                     Width = 11, Height = 11, Fill = System.Windows.Media.Brushes.LimeGreen,

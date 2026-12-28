@@ -21,6 +21,8 @@ public sealed record SceneCutComparison(IReadOnlyList<SceneWindow> Windows,
 
 public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
 {
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, long Size, long Modified, string Stream), double>
+        _packetOrigins = new();
     private string Need(string name) => tools.Find(name) ?? throw new FileNotFoundException(
         T("Required external tool '{0}' was not found in the tools directory.", name));
 
@@ -141,7 +143,7 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
                 Report(T("Counting video frames..."));
                 var indexed = AviSynthRawTiming.IsHevc(video.Codec) || AviSynthRawTiming.IsRawHevc(input)
                     ? await AviSynthRawTiming.TryReadAsync(input, runner, token,
-                        video.SelectedVideoStreamIndex ?? video.StreamLayout?.BaseLayerIndex)
+                        video.SelectedVideoStreamIndex ?? video.StreamLayout?.BaseLayerIndex, progress)
                     : null;
                 if (indexed is { } timing)
                     count = timing.Frames;
@@ -224,7 +226,7 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
                 FormattableString.Invariant($"between(n,{r.Start},{r.End})")));
             string filterPath = Path.Combine(work, "scene-filter.txt");
             await File.WriteAllTextAsync(filterPath,
-                $"trim=end_frame={ranges[^1].End + 1},select='{expression}',scale=320:-2,scdet=threshold=8.0,metadata=mode=print:key=lavfi.scd.time:file=-", token);
+                $"trim=end_frame={ranges[^1].End + 1},select='{expression}',scale=320:-2,scdet=threshold=3.0,metadata=mode=print:key=lavfi.scd.time:file=-", token);
 
 
             long lastPercent = -1;
@@ -368,8 +370,29 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
         IReadOnlyList<(long Start, long End)> ranges, HashSet<long> evaluable, double fps,
         CancellationToken token, Action<double?>? progress, Action<long, long>? onFrame)
     {
-        // Seek independently to each short range instead of decoding the whole movie.
-        // Seek half a frame before the requested frame for constant-frame-rate video.
+        // Container seeks can land on a different frame than the requested one.
+        // Use original presentation timestamps to map detections to video frames.
+        string stream = map.StartsWith("0:", StringComparison.Ordinal) ? map[2..] : "v:0";
+        var file = new FileInfo(input);
+        var originKey = (file.FullName, file.Length, file.LastWriteTimeUtc.Ticks, stream);
+        if (!_packetOrigins.TryGetValue(originKey, out double firstPts))
+        {
+        var timing = await runner.RunAsync(Need("ffprobe.exe"), new[] {
+            "-v", "error", "-select_streams", stream, "-read_intervals", "%+#32",
+            "-show_entries", "packet=pts_time",
+            "-of", "default=nw=1:nk=1", input
+        }, cancellationToken: token);
+        Ensure(timing);
+        var timestamps = timing.StandardOutput.Split('\n')
+            .Select(s => double.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double t)
+                ? (double?)t : null).Where(t => t.HasValue).Select(t => t!.Value).ToArray();
+        if (timestamps.Length == 0)
+            throw new InvalidDataException(T("The video frame count could not be determined."));
+        // The first packets may precede the first decodable picture (e.g.
+        // leading B-frames). Anchor to presentation order, including them.
+        firstPts = timestamps.Min();
+        _packetOrigins[originKey] = firstPts;
+        }
         using var limit = new SemaphoreSlim(2);
         var gate = new object();
         var completed = new long[ranges.Count];
@@ -393,22 +416,27 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
                     }
                 }
                 local.OutputReceived += Observe;
-                double seconds = Math.Max(0, (range.Start - 0.5) / fps);
+                // Decode a lead-in so scdet has preceding frames even when the
+                // container's seek point is imprecise.
+                double seconds = Math.Max(0, (range.Start - 64) / fps);
                 var args = new List<string> { "-hide_banner", "-nostdin", "-v", "error", "-nostats",
-                    "-stats_period", "0.2", "-progress", "pipe:2", "-threads", "4" };
+                    "-stats_period", "0.2", "-progress", "pipe:2", "-threads", "4", "-copyts" };
                 if (seconds > 0)
                     args.AddRange(["-ss", seconds.ToString("F9", CultureInfo.InvariantCulture)]);
                 args.AddRange(["-i", input, "-map", map, "-an", "-sn", "-dn", "-vf",
-                    "scale=320:-2,scdet=threshold=8.0,metadata=mode=print:key=lavfi.scd.time:file=-",
-                    "-frames:v", length.ToString(CultureInfo.InvariantCulture),
+                    "scale=320:-2,scdet=threshold=3.0,metadata=mode=print:key=lavfi.scd.time:file=-",
+                    "-frames:v", (length + 128).ToString(CultureInfo.InvariantCulture),
                     "-fps_mode", "passthrough", "-f", "null", "NUL"]);
                 var scan = await local.RunAsync(ffmpeg, args, cancellationToken: token);
                 Ensure(scan);
                 var cuts = new List<long>();
-                foreach (Match match in Regex.Matches(scan.StandardOutput, @"(?m)^frame:(\d+)\s+pts:"))
-                    if (long.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n)
-                        && n > 0 && n < length && evaluable.Contains(range.Start + n))
-                        cuts.Add(range.Start + n);
+                foreach (Match match in Regex.Matches(scan.StandardOutput, @"(?m)^frame:\d+\s+pts:\S+\s+pts_time:([-\d.]+)"))
+                    if (double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double pts))
+                    {
+                        long frame = (long)Math.Round((pts - firstPts) * fps, MidpointRounding.AwayFromZero);
+                        if (frame >= range.Start && frame <= range.End && evaluable.Contains(frame))
+                            cuts.Add(frame);
+                    }
                 lock (gate)
                 {
                     completed[index] = length;

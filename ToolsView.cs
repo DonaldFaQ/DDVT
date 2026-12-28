@@ -174,6 +174,7 @@ public partial class MainWindow
             void SetBadge(string text, bool update)
             {
                 badgeText.Text = text;
+                badge.Visibility = Visibility.Visible;
                 badgeText.SetResourceReference(TextBlock.ForegroundProperty, update ? "WarningText" : "SuccessText");
             }
             int checkVersion = 0;
@@ -191,6 +192,7 @@ public partial class MainWindow
                 }
                 try
                 {
+                    path = new ToolLocator().Find(tool.Exe);
                     string? installed = await ToolUpdates.InstalledAsync(path, tool.Name, token);
                     if (token.IsCancellationRequested || currentCheck != checkVersion) return;
                     needsDownload = installed is null;
@@ -244,6 +246,7 @@ public partial class MainWindow
             };
             async Task ShowCmVersionForToggle()
             {
+                path = new ToolLocator().Find(tool.Exe);
                 string? installed = await ToolUpdates.InstalledAsync(path, tool.Name, token);
                 if (token.IsCancellationRequested || ToolBackup.Available(tool.Name) ||
                     ToolBackup.LegacyAvailable(tool.Name)) return;
@@ -272,6 +275,7 @@ public partial class MainWindow
                 async Task ShowCmVersion()
                 {
                     SetNewVersion(null);
+                    path = new ToolLocator().Find(tool.Exe);
                     installedVersion = await ToolUpdates.InstalledAsync(path, tool.Name, token);
                     if (token.IsCancellationRequested) return;
                     if (installedVersion is null)

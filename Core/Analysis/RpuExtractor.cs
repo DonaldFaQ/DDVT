@@ -95,9 +95,8 @@ public sealed class RpuExtractor
 
         var map = streamIndex.HasValue ? $"0:{streamIndex}" : "0:v:0";
         var ffmpegArgs = showProgress
-            ? new List<string> { "-hide_banner", "-stats", "-i", Path.GetFullPath(mediaPath), "-map", map, "-c:v", "copy" }
+            ? new List<string> { "-hide_banner", "-nostats", "-stats_period", "0.2", "-progress", "pipe:2", "-i", Path.GetFullPath(mediaPath), "-map", map, "-c:v", "copy" }
             : new List<string> { "-loglevel", "error", "-i", Path.GetFullPath(mediaPath), "-map", map, "-c:v", "copy" };
-        ffmpegArgs.InsertRange(0, _processes.FfmpegProgressArguments);
         if (firstSecondOnly) { ffmpegArgs.Add("-to"); ffmpegArgs.Add("1"); }
         ffmpegArgs.AddRange(new[] { "-bsf:v", "hevc_mp4toannexb", "-f", "hevc", "-" });
 

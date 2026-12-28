@@ -290,8 +290,7 @@ public sealed class VideoAnalyzer
         if (isDualLayer && profile.StartsWith("Profile 7", StringComparison.Ordinal))
             profile = "Profile 7 (Dual Layer)"; // Replaced with the actual MEL/FEL type after RPU inspection.
 
-        // Container RPU inspection is only useful when MediaInfo reports Dolby Vision.
-        // Raw HEVC can carry RPU metadata without a container-level HDR format tag.
+        // Skip automatic RPU inspection when MediaInfo reports no Dolby Vision.
         bool dolbyVisionReported = hdr.Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase) ||
             analysisTracks.Any(track => track.Fields.GetValueOrDefault("HDR_Format_String", string.Empty)
                 .Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase));
@@ -306,7 +305,7 @@ public sealed class VideoAnalyzer
             }
         }
         RpuInspection rpuInspection = RpuInspection.NotDetected;
-        bool shouldCheckRpu = dolbyVisionReported || extension is ".hevc" or ".h265" or ".265";
+        bool shouldCheckRpu = dolbyVisionReported || dvOrdinals.Length > 0;
         if (shouldCheckRpu)
         {
             bool rpuExpected = dolbyVisionReported;

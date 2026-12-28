@@ -155,6 +155,7 @@ public partial class MainWindow
 
     private async Task RunModuleSceneCutSelectionAsync(CutInputs? rpu, CutInputs? hdr, SceneCutMetadata choice, bool manual)
     {
+        if (choice == SceneCutMetadata.None || !ConfirmSceneCutNotice()) return;
         var selected = new List<CutInputs>();
         if (choice.HasFlag(SceneCutMetadata.Rpu) && rpu is not null) selected.Add(rpu);
         if (choice.HasFlag(SceneCutMetadata.Hdr10Plus) && hdr is not null) selected.Add(hdr);
@@ -232,6 +233,7 @@ public partial class MainWindow
 
     private async Task RunModuleSceneCutsAsync(CutInputs inputs, bool manual, CancellationToken selectionToken = default)
     {
+        if (!ConfirmSceneCutNotice()) return;
         string key = inputs.Key;
         if (manual) _failedSceneCutJobs.Remove(key);
         else if (_failedSceneCutJobs.Contains(key)) return;

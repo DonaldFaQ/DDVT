@@ -13,8 +13,7 @@ public partial class MainWindow
 
     private void SetSceneCutStatus(string message)
     {
-        _sceneCutPassTitle = message.StartsWith(T("Analyzing video scene cuts …") + " · ", StringComparison.Ordinal)
-            ? message : null;
+        _sceneCutPassTitle = message;
         SetMediaInfoProgressBadge(message);
     }
 

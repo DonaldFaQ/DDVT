@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using DDVT.Toolset.Core.Processes;
 using DDVT.Toolset.Core.Tools;
 
@@ -9,7 +10,8 @@ namespace DDVT.Toolset.Core.Analysis;
 internal static class AviSynthRawTiming
 {
     internal static async Task<(long Frames, double Rate)?> TryReadAsync(
-        string source, ProcessRunner runner, CancellationToken token, int? streamIndex = null)
+        string source, ProcessRunner runner, CancellationToken token, int? streamIndex = null,
+        Action<double?>? progress = null)
     {
         string tools = new ToolLocator().ToolsRoot;
         string dll = Path.Combine(tools, "AviSynth.dll");
@@ -24,10 +26,25 @@ internal static class AviSynthRawTiming
             static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
             string select = streamIndex is int si ? ", stream_index=" + si.ToString(CultureInfo.InvariantCulture) : "";
             string avs = "LoadPlugin(" + Quote(plugin) + ")\r\n" +
-                "LWLibavVideoSource(" + Quote(source) + ", cache=true, cachefile=" + Quote(index) + select + ")\r\n";
+                "LWLibavVideoSource(" + Quote(source) + ", cache=true, cachefile=" + Quote(index) +
+                (progress is null ? "" : ", indexingpr=true") + select + ")\r\n";
             await File.WriteAllTextAsync(script, avs, new UTF8Encoding(false), token);
-            var result = await runner.RunAsync(executable,
-                ["--ddvt-l5-frame-worker", dll, script, "timing"], cancellationToken: token);
+            void Observe(object? sender, ProcessOutputEvent output)
+            {
+                if (progress is null || output.Kind != ProcessOutputKind.Error) return;
+                var match = Regex.Match(output.Text, @"(?:Creating lwi index file|Parsing input file)\s+(\d{1,3})%");
+                if (match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out int percent))
+                    progress(Math.Clamp(percent, 0, 100));
+            }
+            ProcessResult result;
+            runner.OutputReceived += Observe;
+            try
+            {
+                result = await runner.RunAsync(executable,
+                    ["--ddvt-l5-frame-worker", dll, script, "timing"], cancellationToken: token);
+            }
+            finally { runner.OutputReceived -= Observe; }
             var fields = result.StandardOutput.Trim().Split('|');
             if (result.ExitCode != 0 || fields.Length != 3 ||
                 !long.TryParse(fields[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out long frames) || frames <= 0 ||

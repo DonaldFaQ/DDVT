@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Globalization;
 using DDVT.Toolset.Core.Analysis;
 using DDVT.Toolset.Core.Processes;

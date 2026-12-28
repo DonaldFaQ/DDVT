@@ -61,7 +61,13 @@ public partial class MainWindow
             try { ToolBackup.Rollback("MKVToolNix"); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { ToolMessageDialog.Show(this, T("Tool update failed.") + Environment.NewLine + ex.Message, T("Options"), ToolMessageKind.Error); }
-            finally { restore.Visibility = ToolBackup.Available("MKVToolNix") ? Visibility.Visible : Visibility.Collapsed; await Refresh(); }
+            finally
+            {
+                restore.Visibility = ToolBackup.Available("MKVToolNix") ? Visibility.Visible : Visibility.Collapsed;
+                await Refresh();
+                await RefreshMissingToolIndicatorsAsync();
+                _ = CheckToolUpdatesAsync();
+            }
         };
         group.Children.Add(header);
 
@@ -150,6 +156,8 @@ public partial class MainWindow
                 installing = false;
                 restore.Visibility = ToolBackup.Available("MKVToolNix") ? Visibility.Visible : Visibility.Collapsed;
                 await Refresh();
+                await RefreshMissingToolIndicatorsAsync();
+                _ = CheckToolUpdatesAsync();
             }
         };
         _ = Refresh();

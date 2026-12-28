@@ -88,6 +88,6 @@ public sealed class ToolLocator
 
         // Portable tools belong beside the running application. Installation creates
         // the directory on demand, even when it does not yet exist.
-        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "tools"));
+        return Path.GetFullPath(Path.Combine(AppSettings.ExecutableDirectory, "tools"));
     }
 }

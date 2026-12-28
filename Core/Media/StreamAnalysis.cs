@@ -16,7 +16,12 @@ public sealed record StreamAnalysisResult(
     int BaseLayerIndex,
     int EnhancementLayerIndex,
     IReadOnlyList<VideoStreamInfo> HevcStreams,
-    IReadOnlyList<VideoStreamInfo> AllVideoStreams);
+    IReadOnlyList<VideoStreamInfo> AllVideoStreams)
+{
+    public IReadOnlyList<int> RpuCandidateIndices { get; init; } = [];
+    public bool MediaInfoVideoTracksAvailable { get; init; }
+    public bool MediaInfoReportsDolbyVision { get; init; }
+}
 
 /// <summary>
 /// Implements the common stream-identification operation shared byte-for-byte by
@@ -88,14 +93,31 @@ public sealed class StreamAnalyzer
 
         var hevc = streams.Where(s => s.CodecName.Equals("hevc", StringComparison.OrdinalIgnoreCase) ||
             s.CodecLongName.Contains("H.265", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (hevc.Length > 0)
+            mediaTracks ??= await ReadMediaInfoVideoTracksAsync(input, cancellationToken);
+        static bool HasDolbyVision(MediaTrackInfo track) =>
+            track.Fields.GetValueOrDefault("HDR_Format_String", "").Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase) ||
+            track.Fields.GetValueOrDefault("HDR_Format", "").Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase);
+        var rpuCandidates = new HashSet<int>();
+        if (mediaTracks is not null)
+        {
+            for (int i = 0; i < mediaTracks.Count; i++)
+            {
+                var track = mediaTracks[i];
+                if (!HasDolbyVision(track)) continue;
+                int? id = ParseId(track.Fields.GetValueOrDefault("ID", "").Split('/').Last().Trim());
+                var matching = id.HasValue ? hevc.Where(s => s.TransportId == id).ToArray() : [];
+                if (matching.Length > 0)
+                    foreach (var stream in matching) rpuCandidates.Add(stream.Index);
+                else if (mediaTracks.Count == streams.Count && hevc.Contains(streams[i]))
+                    rpuCandidates.Add(streams[i].Index);
+            }
+        }
         VideoStreamInfo? baseLayerStream = null;
         VideoStreamInfo? enhancementLayerStream = null;
         if (streams.Count >= 2 && hevc.Length >= 2)
         {
             mediaTracks ??= await ReadMediaInfoVideoTracksAsync(input, cancellationToken);
-            bool HasDolbyVision(MediaTrackInfo track) =>
-                track.Fields.GetValueOrDefault("HDR_Format_String", "").Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase) ||
-                track.Fields.GetValueOrDefault("HDR_Format", "").Contains("Dolby Vision", StringComparison.OrdinalIgnoreCase);
             var dvTracks = mediaTracks.Where(HasDolbyVision).ToArray();
             // MediaInfo can combine a Blu-ray BL and EL as "4113 / 4117".
             // The final ID belongs to the enhancement layer.
@@ -128,7 +150,10 @@ public sealed class StreamAnalyzer
         int primaryIndex = streams.FirstOrDefault()?.Index ?? 0;
         return new StreamAnalysisResult(streams.Count, isDualLayer,
             isDualLayer ? baseLayerStream!.Index : primaryIndex,
-            isDualLayer ? enhancementLayerStream!.Index : primaryIndex, hevc, streams);
+            isDualLayer ? enhancementLayerStream!.Index : primaryIndex, hevc, streams)
+        { RpuCandidateIndices = rpuCandidates.Order().ToArray(),
+            MediaInfoVideoTracksAvailable = mediaTracks is { Count: > 0 },
+            MediaInfoReportsDolbyVision = mediaTracks?.Any(HasDolbyVision) == true };
     }
 
     private static int? ParseId(string text)
