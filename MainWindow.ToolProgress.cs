@@ -74,7 +74,7 @@ public partial class MainWindow
                 return Math.Min(100, us / (duration * 10000));
             return null;
         }
-        if (tool is not ("cm_analyze" or "mkvmerge" or "mkvextract" or "mp4box" or "dovi_tool" or "hdr10plus_tool" or "madmeasurehdr")) return null;
+        if (tool is not ("cm_analyze" or "hdr_analyzer_mvp" or "mkvmerge" or "mkvextract" or "mp4box" or "dovi_tool" or "hdr10plus_tool" or "madmeasurehdr")) return null;
         line = Regex.Replace(line, @"\x1B\[[0-?]*[ -/]*[@-~]", "");
         if (tool == "cm_analyze" && frames > 0 && line.StartsWith("Frame ", StringComparison.Ordinal) &&
             long.TryParse(Regex.Match(line, @"^Frame (\d+)").Groups[1].Value, out var frame))
@@ -126,10 +126,10 @@ public partial class MainWindow
         {
             if (!trackContainerAndFfmpeg) return;
             string tool = Path.GetFileNameWithoutExtension(output.ExecutablePath).ToLowerInvariant();
-            if (tool is not ("mkvextract" or "mkvmerge" or "ffmpeg")) return;
+            if (tool is not ("mkvextract" or "mkvmerge" or "mp4box" or "ffmpeg")) return;
             if (tool == "ffmpeg" ? !(output.Text.StartsWith("frame=", StringComparison.Ordinal) ||
                     output.Text.StartsWith("out_time_us=", StringComparison.Ordinal) || output.Text == "progress=end")
-                : !output.Text.Contains('%')) return;
+                : !output.Text.Contains('%') && !(tool == "mp4box" && output.Text.Contains("/100)", StringComparison.Ordinal))) return;
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_currentModule != module || token.IsCancellationRequested || _activeOperationCount <= 0) return;
@@ -202,7 +202,19 @@ public partial class MainWindow
         long? lastFrame = null;
         var gate = new object();
         string? frameBadge = null;
-        void Display(int percent, long? frame = null, long total = 0) => Dispatcher.InvokeAsync(() =>
+        long lastGeneratorDisplay = 0;
+        void Display(int percent, long? frame = null, long total = 0)
+        {
+            // Frame output can arrive many times per percent. Avoid flooding the
+            // dispatcher while retaining every step change and completion.
+            if (module == "Generator" && percent is >= 0 and < 100)
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                long previous = System.Threading.Interlocked.Read(ref lastGeneratorDisplay);
+                if (previous != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds < 100) return;
+                System.Threading.Interlocked.Exchange(ref lastGeneratorDisplay, now);
+            }
+            _ = Dispatcher.InvokeAsync(() =>
         {
             if (_currentModule != module || token.IsCancellationRequested || _activeOperationCount <= 0) return;
             if (frame.HasValue)
@@ -218,6 +230,7 @@ public partial class MainWindow
             RpuProgressBar.Value = Math.Max(0, percent);
             StatusProgressText.Text = percent < 0 ? "" : $"{percent} %";
         });
+        }
         runner.StepStarting += args =>
         {
             var source = donor != null && args.Contains(donorPath, StringComparer.OrdinalIgnoreCase) ? donor : video;

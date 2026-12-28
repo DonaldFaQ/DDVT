@@ -21,9 +21,11 @@ internal sealed record DolbyVisionXmlSummary(string? Profile, IReadOnlyList<stri
 
 internal static class DolbyVisionXmlReader
 {
-    internal static DolbyVisionXmlSummary Read(string path, CancellationToken token)
+    internal static DolbyVisionXmlSummary Read(string path, CancellationToken token, Action<double>? progress = null)
     {
-        using var reader = XmlReader.Create(path, new XmlReaderSettings
+        using var file = File.OpenRead(path);
+        using var stream = new ProgressReadStream(file, progress);
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreWhitespace = true
         });

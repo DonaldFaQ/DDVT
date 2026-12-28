@@ -18,15 +18,17 @@ public readonly record struct Removal(bool Hdr, bool Dv)
     };
 }
 
-public sealed record Mp4OptionsData(int Audio, bool FakeProfile);
+public sealed record Mp4OptionsData(int Audio, bool FakeProfile, bool Profile7DualTrack = false);
 
 public sealed record RemoverSource(MediaFileIdentity File, VideoAnalysisResult Video)
 {
     public static bool Supports(string path) =>
         Path.GetExtension(path).ToLowerInvariant() is ".mkv" or ".mp4" or ".hevc" or ".h265";
 
+    public bool IsProfile7 => Video.RpuProfile == "7" || Video.DolbyVisionProfile.StartsWith("Profile 7", StringComparison.OrdinalIgnoreCase);
     public bool CanConvertMp4 => Path.GetExtension(File.FullPath).Equals(".mkv", StringComparison.OrdinalIgnoreCase)
-        && Video.VideoCount == "1" && !Video.IsRawElementaryStream && !Video.IsEnhancementLayer && !Dual && Video.RpuProfile != "7" && !Video.DolbyVisionProfile.StartsWith("Profile 7");
+        && !Video.IsRawElementaryStream && !Video.IsEnhancementLayer &&
+        (Video.VideoCount == "1" && !Dual || IsProfile7 && Dual && Video.VideoTracks.Count == 2);
     public bool CanFakeProfile => CanConvertMp4 && (Video.RpuProfile == "8" || Video.DolbyVisionProfile.StartsWith("Profile 8"));
     public bool Dual => Video.StreamLayout?.IsDualLayer == true;
     public int BaseOrdinal => Dual && Video.StreamLayout!.BaseLayerIndex > Video.StreamLayout.EnhancementLayerIndex ? 1 : 0;
@@ -114,6 +116,13 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
             {
                 log.Write("MP4", mp4.ToString());
                 stage(RemoverStep.Mux);
+                if (source.IsProfile7)
+                {
+                    await Profile7Mp4Workflow.CreateAsync(source, mp4, output, temp, tools, runner, report, token);
+                    Validate(output);
+                }
+                else
+                {
                 using var monitor = new DemuxProgress(runner, report);
                 monitor.Begin(new DemuxSource(source.File, video, null, 0, source.Hdr), DemuxStep.Bl);
                 var args = new List<string> { "-nostdin", "-hide_banner", "-nostats", "-progress", "pipe:1" };
@@ -153,6 +162,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                 string fps = FrameRate(video.FrameRate);
                 if (mp4.FakeProfile && fps.Length > 0)
                     Mp4FrameRateEditor.SetFrameRate(output, fps);
+                }
             }
             else if (source.Dual && action.Dv && !action.Hdr && video.RpuProfile == "7" &&
                      Path.GetExtension(input).Equals(".mkv", StringComparison.OrdinalIgnoreCase) &&
@@ -261,7 +271,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                 }
                 else
                 {
-                    var mux = new List<string> { "-quiet" };
+                    var mux = new List<string>();
                     for (int i = 0; i < video.VideoTracks.Count; i++)
                     {
                         if (i != source.BaseOrdinal && !action.Dv) continue;
@@ -271,6 +281,8 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                     }
                     var fps = rate.Length == 0 ? "" : ":fps=" + rate;
                     mux.AddRange(["-add", "filtered.hevc" + fps + ":name=", input, "-out", output]);
+                    using var muxProgress = new DemuxProgress(runner, report);
+                    muxProgress.BeginContainerPass();
                     await Run("mp4box.exe", [.. mux]);
                 }
             }

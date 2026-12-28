@@ -180,6 +180,7 @@ public partial class MainWindow
         if (approved is null) return;
         bool replace = approved.Contains(Path.GetFullPath(output));
         using var operation = BeginCancelableOperation();
+        var token = operation.Token;
         SetOperationRunning(true);
         HdrLabOptions.IsEnabled = HdrLabOutputSection.IsEnabled = false;
         var log = new AnalysisDebugLog(input, "HDR10+ Lab", T("HDR10+ Generator"));
@@ -190,11 +191,19 @@ public partial class MainWindow
             StatusProgressPanel.Visibility = RpuProgressBar.Visibility = Visibility.Visible;
             using var temp = TempArtifactRegistry.BeginOperation();
             string staged = Path.Combine(temp.DirectoryPath, "hdr10plus.json");
-            await Hdr10PlusLabGenerator.GenerateAsync(input, staged, temp.DirectoryPath,
-                new ToolLocator(), new ProcessRunner { DebugLog = log }, operation.Token, options);
-            operation.Token.ThrowIfCancellationRequested();
             var tools = new ToolLocator();
             var runner = new ProcessRunner { DebugLog = log };
+            TrackToolProgress(runner, _generatorVideo, token);
+            await Hdr10PlusLabGenerator.GenerateAsync(input, staged, temp.DirectoryPath,
+                tools, runner, operation.Token, options, percent => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (token.IsCancellationRequested || _currentModule != "Generator" || !GeneratorHdrMode) return;
+                    StatusProgressPanel.Visibility = RpuProgressBar.Visibility = Visibility.Visible;
+                    RpuProgressBar.IsIndeterminate = false;
+                    RpuProgressBar.Value = percent;
+                    StatusProgressText.Text = $"{percent:0} %";
+                })));
+            operation.Token.ThrowIfCancellationRequested();
             string plot = Path.Combine(temp.DirectoryPath, "plot.png");
             if (extras.Contains(plotOut))
                 await new MediaInfoOperations(tools, runner).CreateHdr10PlusPlotAsync(input, plot, operation.Token, generatedJson: staged);

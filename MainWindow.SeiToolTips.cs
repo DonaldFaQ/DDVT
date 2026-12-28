@@ -39,8 +39,16 @@ public partial class MainWindow
         SetSharedTip(GenFilter, "GenFilterEnabled");
         SetSharedTip(GenFrames, "GenFrames");
         SetModuleTip(GenTuning, "Choose how L1 analysis balances highlight detail and mapping.");
+        SetModuleTip(GenL9, "When enabled, copy Level 9 from the trim template. When disabled, keep the generated Level 9.");
         SetModuleTip(GenL6, "Analyze MaxCLL and MaxFALL for Level 6 metadata.");
         SetModuleTip(GenRemoveL2, "Remove the 600-nit and 1000-nit Level 2 trims.");
+        SetModuleTip(GenValidateXml, "Validate the generated XML with Dolby Metafier before editing the RPU.");
+        SetModuleTip(GenCustomTrim, "Use a custom CMv4 JSON template for Level 8, 9 and 10 metadata.");
+        SetModuleTip(GenTrimPath, "Select a Dolby Vision trim template.");
+        SetModuleTip(GenTrimBrowse, "Select a Dolby Vision trim template.");
+        SetModuleTip(GenOriginalRpu, "Transfer generated metadata to an original RPU with matching frame alignment.");
+        SetModuleTip(GenOriginalPath, "Select an original RPU BIN file.");
+        SetModuleTip(GenOriginalBrowse, "Select an original RPU BIN file.");
         SetSharedTip(GenFpsEnabled, "InjectorChangeFps");
         SetSharedTip(GenFps, "InjectorFps");
         SetSharedTip(GenArea, "GenArea");

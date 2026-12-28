@@ -104,7 +104,7 @@ public sealed class DemuxProgress : IDisposable
             // mkvextract: Progress: 42%  |  MP4Box: Exporting: ... (42/100)
             var match = tool != "mp4box"
                 ? Regex.Match(clean, @"(?:\bProgress:\s*|#GUI#progress\s+)(\d{1,3})%", RegexOptions.IgnoreCase)
-                : Regex.Match(clean, @"\bExporting:.*?\((\d{1,3})\s*/\s*100\)", RegexOptions.IgnoreCase);
+                : Regex.Match(clean, @"\((\d{1,3})\s*/\s*100\)", RegexOptions.IgnoreCase);
             if (match.Success && int.TryParse(match.Groups[1].Value, out int percent) && percent <= 100)
                 Report(percent, 100);
         }

@@ -83,6 +83,14 @@ public partial class MainWindow
     {
         using var cancellation = _fileAnalysisCancellation = new CancellationTokenSource();
         var token = cancellation.Token;
+        void ReportReadProgress(double percent) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (token.IsCancellationRequested || _currentModule != "MediaInfo" ||
+                !string.Equals(InputPath.Text.Trim(), path, StringComparison.OrdinalIgnoreCase)) return;
+            RpuProgressBar.IsIndeterminate = false;
+            RpuProgressBar.Value = percent;
+            StatusProgressText.Text = $"{percent:0} %";
+        }));
         _standaloneMetadata = null;
         _currentVideoAnalysis = null;
         _mediaInfoAnalysisPath = path;
@@ -97,6 +105,7 @@ public partial class MainWindow
             AnalyzeVideoButton.IsEnabled = false;
             SetMediaInfoFooterCompleted(false);
             RpuProgressBar.Visibility = System.Windows.Visibility.Visible;
+            StatusProgressPanel.Visibility = System.Windows.Visibility.Visible;
             RpuProgressBar.IsIndeterminate = true;
             bool json = FileInputRules.IsJson(path);
             bool xml = FileInputRules.IsXml(path);
@@ -104,8 +113,11 @@ public partial class MainWindow
             StandaloneMetadata result;
             if (json)
             {
-                using var stream = File.OpenRead(path);
+                using var file = File.OpenRead(path);
+                using var stream = new ProgressReadStream(file, ReportReadProgress);
                 using var document = await JsonDocument.ParseAsync(stream, cancellationToken: token);
+                RpuProgressBar.IsIndeterminate = true;
+                StatusProgressText.Text = "";
                 var dolby = await Task.Run(() => DolbyVisionRpuJsonReader.Read(document.RootElement, path, token), token);
                 if (dolby is not null)
                 {
@@ -120,11 +132,14 @@ public partial class MainWindow
             }
             else if (xml)
             {
-                var dolby = await Task.Run(() => DolbyVisionXmlReader.Read(path, token), token);
+                var dolby = await Task.Run(() => DolbyVisionXmlReader.Read(path, token, ReportReadProgress), token);
+                RpuProgressBar.IsIndeterminate = true;
+                StatusProgressText.Text = "";
                 using var temp = TempArtifactRegistry.BeginOperation();
                 string rpuPath = Path.Combine(temp.DirectoryPath, "xml-rpu.bin");
                 var tools = new ToolLocator();
                 var runner = new ProcessRunner();
+                TrackToolProgress(runner, null, token);
                 string dovi = tools.Find("dovi_tool.exe")
                     ?? throw new FileNotFoundException(T("dovi_tool.exe was not found in the external tools directory."));
                 var generated = await runner.RunAsync(dovi, new[] { "generate", "--xml", Path.GetFullPath(path), "-o", rpuPath },
@@ -136,7 +151,9 @@ public partial class MainWindow
             }
             else
             {
-                var analyzer = new RpuAnalyzer(new ToolLocator(), new ProcessRunner());
+                var runner = new ProcessRunner();
+                TrackToolProgress(runner, null, token);
+                var analyzer = new RpuAnalyzer(new ToolLocator(), runner);
                 var rpu = await _videoSession.GetRpuAsync(analyzer, path, token);
                 result = new(path, rpu, null, false);
             }

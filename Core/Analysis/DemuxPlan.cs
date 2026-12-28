@@ -2,7 +2,7 @@ namespace DDVT.Toolset.Core.Analysis;
 
 public enum RpuConversion { Original, Hdr10, Hlg }
 public enum DemuxStep { Layers, Bl, El, Rpu, Hdr10Plus, Generate, Xml, Json, Save }
-public enum DemuxError { Format, Layout, Metadata, InvalidRpu, Options, Changed, Conflict, Tool, Output }
+public enum DemuxError { Format, Layout, Metadata, InvalidRpu, Options, Changed, Conflict, Tool, Output, Timestamps }
 public sealed class DemuxException(DemuxError reason, string detail = "") : Exception($"{reason} {detail}")
 {
     public DemuxError Reason => reason;

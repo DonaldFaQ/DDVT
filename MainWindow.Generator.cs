@@ -119,8 +119,12 @@ public partial class MainWindow
         GenTuning3.Content = T("Balanced");
         GenTuning4.Content = T("Less Highlight Detail/Less Mapping");
         GenTuning5.Content = T("Least Highlight Detail/Least Mapping");
+        GenL9.Content = T("Transfer Level 9 from template");
         GenL6.Content = T("Analyze Level 6 metadata");
         GenRemoveL2.Content = T("Remove L2 600/1000-nit trims");
+        GenValidateXml.Content = T("Validate generated XML with Metafier");
+        GenCustomTrim.Content = T("Use a custom trim template");
+        GenOriginalRpu.Content = T("Transfer to original RPU");
         GenFpsEnabled.Content = T("Change frame rate");
         GenXml.Content = T("Save Dolby Vision XML");
         GenPlot.Content = T("Create a Dolby Vision L1 plot");
@@ -309,6 +313,9 @@ public partial class MainWindow
         int tuning = GenTuning.SelectedIndex + 1;
         bool analyzeL6 = GenL6.IsChecked == true;
         bool removeL2 = GenRemoveL2.IsChecked == true;
+        bool validateXml = GenValidateXml.IsChecked == true;
+        string? trimTemplate = GenCustomTrim.IsChecked == true ? GenTrimPath.Text.Trim() : null;
+        string? originalRpu = GenOriginalRpu.IsChecked == true ? GenOriginalPath.Text.Trim() : null;
         string? targetFps = GenFpsEnabled.IsChecked == true ? GenFps.SelectedIndex switch
         { 0 => "24000/1001", 1 => "24", 2 => "25", _ => null } : null;
         bool crop = GenCrop.IsChecked == true && area is not null && (area.Left != 0 || area.Top != 0 || area.Right != 0 || area.Bottom != 0);
@@ -351,6 +358,12 @@ public partial class MainWindow
                     throw new InvalidDataException(T("Invalid mezzanine crop dimensions."));
                 filters.Add($"crop=iw-{a.Left}-{a.Right}:ih-{a.Top}-{a.Bottom}:{a.Left}:{a.Top}:exact=1");
             }
+            string? probe = tools.Find("ffprobe.exe");
+            if (probe is not null)
+            {
+                var colors = await VideoColorParameters.ReadAsync(probe, input, null, token);
+                if (colors?.PqBt2020ConversionFilter() is string conversion) filters.Add(conversion);
+            }
             if (filter != null) filters.Add(filter);
             if (filters.Count > 0) encode.AddRange(["-vf",string.Join(",", filters)]);
             if (targetFps is not null) encode.AddRange(["-r",targetFps,"-fps_mode","cfr"]);
@@ -374,51 +387,20 @@ public partial class MainWindow
             if (area != null && !crop) analyze.AddRange(["--letterbox",$"{area.Left}",$"{area.Right}",$"{area.Top}",$"{area.Bottom}"]);
             analyze.AddRange([prepared.Path,xml]);
             await Run("cm_analyze.exe",analyze);
-            if (analyzeL6)
-            {
-                decimal? cll = null, fall = null;
-                using (var reader = XmlReader.Create(xml, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit }))
-                {
-                    while (reader.Read() && (cll is null || fall is null))
-                    {
-                        if (reader.NodeType != XmlNodeType.Element) continue;
-                        if (reader.LocalName == "MaxCLL" && decimal.TryParse(reader.ReadString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var c)) cll = c;
-                        else if (reader.LocalName == "MaxFALL" && decimal.TryParse(reader.ReadString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) fall = f;
-                    }
-                }
-                if (cll is null || fall is null) throw new InvalidDataException(T("Could not read RPU Level 6 metadata."));
-                string l6Xml = Path.Combine(temp.DirectoryPath, "level6.xml");
-                await Run("metafier.exe", ["-o",l6Xml,"--max-fall-cll",
-                    decimal.Floor(fall.Value).ToString(CultureInfo.InvariantCulture),
-                    decimal.Floor(cll.Value).ToString(CultureInfo.InvariantCulture),xml]);
-                xml = l6Xml;
-            }
+
             if (removeL2)
             {
                 string editedXml = Path.Combine(temp.DirectoryPath, "without-l2.xml");
-                await GeneratorXmlEdits.RemoveL2TrimsAsync(xml, editedXml, display % 2 == 0 ? [27,48] : [28,49], token);
+                await GeneratorMetadataTemplate.RemoveL2Async(xml, editedXml, Run, token);
                 xml = editedXml;
             }
             RpuProgressBar.IsIndeterminate = true;
             var size = Regex.Match(video.Resolution,@"(\d+)\s*×\s*(\d+)");
             await Run("dovi_tool.exe",["generate","--xml",xml,"--canvas-width",size.Groups[1].Value,"--canvas-height",size.Groups[2].Value,"-o",bin]);
             var metadata = await new RpuAnalyzer(tools, runner).AnalyzeAsync(bin, token, trackActivity: false);
-            (double Max, double Min, double Cll, double Fall)? level6 = null;
-            if (!analyzeL6)
-            {
-                var light = Regex.Match(metadata.L1ContentLightLevel ?? "",
-                    @"MaxCLL:\s*(\d+(?:\.\d+)?)\s*nits,\s*MaxFALL:\s*(\d+(?:\.\d+)?)", RegexOptions.IgnoreCase);
-                if (!light.Success || !double.TryParse(light.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double cll) ||
-                    !double.TryParse(light.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double fall))
-                    throw new InvalidDataException(T("Could not read RPU Level 6 metadata."));
-                int[] maxNits = [1000,1000,2000,2000,4000,4000];
-                int[] minUnits = [1,1,5,5,50,50];
-                int displayIndex = Array.IndexOf(DisplayIds, display);
-                level6 = (maxNits[displayIndex], minUnits[displayIndex], Math.Floor(cll), Math.Floor(fall));
-            }
             string edited = Path.Combine(temp.DirectoryPath, "combined-edits.bin");
             await new RpuEditor(tools, runner).ApplyChangesAsync(bin, edited, crop ? area : null,
-                level6: level6, fixSceneCuts: true, cancellationToken: token);
+                fixSceneCuts: true, cancellationToken: token);
             File.Move(edited, bin, true);
             metadata = await new RpuAnalyzer(tools, runner).AnalyzeAsync(bin, token, trackActivity: false);
             if (metadata.FrameCount is null or <= 0) throw new InvalidDataException(T("The RPU file is empty."));
@@ -427,27 +409,10 @@ public partial class MainWindow
             log.Write("Frame count validation", $"Source metadata: {video.FrameCount}; processed video: {expected}; RPU: {metadata.FrameCount}");
             if (metadata.FrameCount != expected)
                 throw new InvalidDataException(T("The generated RPU frame count differs from the video."));
-            string l8Config = Path.Combine(temp.DirectoryPath, "level8.json");
-            string l8Rpu = Path.Combine(temp.DirectoryPath, "level8.bin");
-            string l8Edit = Path.Combine(temp.DirectoryPath, "level8-edit.json");
-            string finalRpu = Path.Combine(temp.DirectoryPath, "final.bin");
-            var l8 = new
-            {
-                cm_version = "V40", length = expected,
-                default_metadata_blocks = new object[]
-                {
-                    new { Level2 = new { target_max_pq = 2081 } },
-                    new { Level2 = new { target_max_pq = 2851 } },
-                    new { Level2 = new { target_max_pq = 3079 } },
-                    new { Level3 = new { } },
-                    new { Level8 = new { target_display_index = 1 } }
-                }
-            };
-            await File.WriteAllTextAsync(l8Config, JsonSerializer.Serialize(l8), token);
-            await Run("dovi_tool.exe", ["generate","-j",l8Config,"-o",l8Rpu]);
-            await File.WriteAllTextAsync(l8Edit, JsonSerializer.Serialize(new { source_rpu = l8Rpu, rpu_levels = new[] { 8 }, allow_cmv4_transfer = true }), token);
-            await Run("dovi_tool.exe", ["editor","-i",bin,"-j",l8Edit,"-o",finalRpu]);
-            File.Move(finalRpu, bin, true);
+            await GeneratorMetadataTemplate.TransferAsync(bin, temp.DirectoryPath, expected, display, trimTemplate, Run, token, GenL9.IsChecked == true);
+            if (originalRpu is not null) await GeneratorMetadataTemplate.TransferToOriginalAsync(bin, originalRpu, temp.DirectoryPath, expected, tools, runner, Run, token);
+            await GeneratorLevel6.ApplyAsync(bin, xml, temp.DirectoryPath, metadata, analyzeL6, display, tools, runner, token);
+            if (validateXml) await GeneratorMetadataTemplate.ValidateFinalRpuAsync(bin, temp.DirectoryPath, Run);
             if (extras.Contains(plotOut)) await new MediaInfoOperations(tools,runner).CreateDolbyVisionPlotAsync(input,plot,token,bin,Path.GetFileName(output));
             if (mux)
             {

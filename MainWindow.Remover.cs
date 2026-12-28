@@ -91,7 +91,7 @@ public partial class MainWindow
         return false;
     }
     private string? Rejection(RemoverSource? source) => IsMKVtoMP4
-        ? source == null || !source.CanConvertMp4 ? T("Only MKV files with one video track and no Dolby Vision Profile 7 are supported.") : null
+        ? source == null || !source.CanConvertMp4 ? T("Select an MKV with a supported video track or a recognized Profile 7 layer pair.") : null
         : source == null ? T("Please select a supported input ({0}).", "HEVC · MKV / MP4 / HEVC / H265") : source.Rejection();
 
     private void ShowRemover(ModuleInfo module)
@@ -119,6 +119,8 @@ public partial class MainWindow
         ConvertAudio.ToolTip = OptionTooltips.Text("ConvertAudio");
         FakeProfile.Content = T("Fake Profile 5");
         FakeProfile.ToolTip = OptionTooltips.Text("FakeProfile");
+        Profile7TrackLayout.Content = T("Save video in Dual Layer mode");
+        Profile7TrackLayout.ToolTip = T("When enabled, save the Dolby Vision base and enhancement layers in separate video tracks. When disabled, save both layers in one video track.");
         BrowseRemoverFolder.Visibility = RunButton.Visibility = ClearButton.Visibility = Visibility.Visible;
         InputPath.IsEnabled = BrowseButton.IsEnabled = ClearButton.IsEnabled = true;
         RemoveHdr.ToolTip = OptionTooltips.Text("RemoveHdr");
@@ -209,6 +211,9 @@ public partial class MainWindow
     private void PreviewRemoval()
     {
         if (_currentModule is not ("Remover" or "MKVtoMP4")) return;
+        Profile7TrackOptions.Visibility = IsMKVtoMP4 && (_batchRemoval
+            ? _removalFiles.Any(file => _removalBatchSources.TryGetValue(file, out var item) && item.IsProfile7)
+            : _removalSource?.IsProfile7 == true) ? Visibility.Visible : Visibility.Collapsed;
         UpdateRemovalFormatSwitches();
         if (_batchRemoval) RenderRemovalBatchSummary();
         RemovalDestinationLabel.Text = _batchRemoval ? T("Output folder") : T("Output file");
@@ -417,6 +422,7 @@ public partial class MainWindow
         _removalSource = null;
         _removalFiles = [];
         _removalBatchSources.Clear();
+        Profile7TrackOptions.Visibility = Visibility.Collapsed;
         RemovalSummary.Inlines.Clear();
         RemovalSummary.Visibility = Visibility.Collapsed;
         RemovalSummaryPanel.Visibility = Visibility.Collapsed;
@@ -748,7 +754,7 @@ public partial class MainWindow
                             if (update.Reset) { bar.Value = 0; bar.IsIndeterminate = true; }
                             if (update.Percent is int percent) { bar.IsIndeterminate = false; bar.Value = percent; }
                         });
-                    }, token, IsMKVtoMP4 ? new Mp4OptionsData(ConvertAudio.IsChecked == true ? Mp4Audio.SelectedIndex + 1 : 0, FakeProfile.IsChecked == true && source.CanFakeProfile) : null);
+                    }, token, IsMKVtoMP4 ? new Mp4OptionsData(ConvertAudio.IsChecked == true ? Mp4Audio.SelectedIndex + 1 : 0, FakeProfile.IsChecked == true && source.CanFakeProfile, Profile7TrackLayout.IsChecked == true) : null);
                     SetRemovalFileStatus(file, T("Completed"));
                     if (_removalBars.TryGetValue(file, out var completedBar)) completedBar.Visibility = Visibility.Collapsed;
                     Interlocked.Increment(ref saved);
@@ -811,6 +817,7 @@ public partial class MainWindow
         DemuxException { Reason: DemuxError.Conflict } e => T("The output already exists.\n{0}\n\nPlease select another output folder.", e.Detail),
         DemuxException { Reason: DemuxError.Changed } => T("The source file changed. Please select it again."),
         DemuxException { Reason: DemuxError.Output } e => T("Output failed ({0}). Check the session log in the logs folder.", e.Detail),
+        DemuxException { Reason: DemuxError.Timestamps } => T("The MP4 video tracks contain invalid or mismatched presentation timestamps. The output was not saved."),
         UnauthorizedAccessException => T("Access denied. Check source and output permissions."),
         IOException => T("File access failed. Check the paths and available space."),
         _ => T("The operation failed. See the session log in the logs folder for details.")

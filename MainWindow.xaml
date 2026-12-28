@@ -506,8 +506,28 @@
    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource DdvtModuleSection}" Margin="5,5,5,5" Padding="5,5,5,5" VerticalAlignment="Top">
     <StackPanel>
      <TextBlock x:Name="GenMetadataGroup" Style="{StaticResource DdvtOptionGroupTitle}" Margin="5,5,5,5" />
+    <ToggleButton Height="40" x:Name="GenL9" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="False" />
     <ToggleButton Height="40" x:Name="GenL6" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="True" />
     <ToggleButton Height="40" x:Name="GenRemoveL2" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="False" />
+     <ToggleButton Height="40" x:Name="GenValidateXml" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="False" />
+     <ToggleButton Height="40" x:Name="GenCustomTrim" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="False" />
+     <StackPanel>
+      <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=GenCustomTrim}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="…" Width="40" Height="40" Margin="5" Click="BrowseGeneratorTrimTemplate" x:Name="GenTrimBrowse" />
+       <local:FileResetButton DockPanel.Dock="Right" Target="{Binding ElementName=GenTrimPath}" Style="{StaticResource DdvtFileResetButton}" Width="40" Height="40" Margin="5" />
+       <TextBox x:Name="GenTrimPath" Margin="5" Height="40" VerticalContentAlignment="Center" IsReadOnly="True" />
+      </DockPanel>
+     </StackPanel>
+     <ToggleButton Height="40" x:Name="GenOriginalRpu" Style="{StaticResource Rocker}" Margin="5,5,5,5" IsChecked="False" />
+     <StackPanel>
+      <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=GenOriginalRpu}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="…" Width="40" Height="40" Margin="5" Click="BrowseGeneratorOriginalRpu" x:Name="GenOriginalBrowse" />
+       <local:FileResetButton DockPanel.Dock="Right" Target="{Binding ElementName=GenOriginalPath}" Style="{StaticResource DdvtFileResetButton}" Width="40" Height="40" Margin="5" />
+       <TextBox x:Name="GenOriginalPath" Margin="5" Height="40" VerticalContentAlignment="Center" IsReadOnly="True" />
+      </DockPanel>
+     </StackPanel>
     </StackPanel>
    </Border>
   <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource DdvtModuleSection}" Margin="5,5,5,5" Padding="5,5,5,5" VerticalAlignment="Top">
@@ -568,6 +588,9 @@
             </ComboBox>
            </StackPanel></Border>
            <Border Margin="5,0" Padding="0" Background="{DynamicResource ThemeBrush_0A1D2E}" BorderThickness="0" CornerRadius="8" VerticalAlignment="Top"><ToggleButton x:Name="FakeProfile" Height="40" Margin="0,5,0,5" Style="{StaticResource Rocker}" /></Border>
+           <Border x:Name="Profile7TrackOptions" Visibility="Collapsed" Margin="5,0" Background="{DynamicResource ThemeBrush_0A1D2E}" CornerRadius="8" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+            <ToggleButton x:Name="Profile7TrackLayout" Height="40" Margin="5" Style="{StaticResource Rocker}" IsChecked="False" />
+           </Border>
           </UniformGrid>
           <UniformGrid x:Name="RemovalOptions" Rows="1" Margin="0,0,0,0">
            <ToggleButton Height="40" x:Name="RemoveHdr" Style="{StaticResource Rocker}" Margin="5,5,5,5" Click="RemovalOption_Click" />

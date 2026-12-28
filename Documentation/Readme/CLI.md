@@ -55,6 +55,9 @@ For `-generate --type dv`:
 | `--frames` | Per-frame analysis |
 | `--l6` | Analyze Level 6 |
 | `--nol2` | Remove selected Level 2 trims |
+| `--validate-xml` | Validate the generated XML with Dolby Metafier before RPU edits |
+| `--trim-template FILE` | Use a custom CMv4 trim template JSON. See `Documentation/DV-Trim-Template.json` |
+| `--original-rpu FILE` | Transfer generated levels to an original RPU BIN with matching frame count and alignment |
 | `--scenes -i FILE` | Scene-cut frame list in TXT format |
 
 For `-generate --type hdr10p`:
