@@ -71,6 +71,6 @@
   <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedShellIcons.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot; -IconPath &quot;$(MSBuildProjectDirectory)\MediaInfo.ico&quot; -GroupId 109 -ImageBase 10000" />
   <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\RemoveDuplicateIconGroup.ps1&quot; -HostPath &quot;$(SingleFileHostIntermediatePath)&quot;" />
 </Target>
- <ItemGroup><EmbeddedResource Include="Core\Tools\BuildMp4Box.ps1" LogicalName="DDVT.BuildMp4Box.ps1" /></ItemGroup>
+ <ItemGroup><EmbeddedResource Include="Source\Core\Tools\BuildMp4Box.ps1" LogicalName="DDVT.BuildMp4Box.ps1" /></ItemGroup>
  <ItemGroup><EmbeddedResource Include="ApplyDdvtUpdate.ps1" LogicalName="DDVT.ApplyUpdate.ps1" /></ItemGroup>
 </Project>
