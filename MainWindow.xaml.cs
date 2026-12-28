@@ -1710,6 +1710,7 @@ HomePanel.Visibility = Visibility.Collapsed;
             AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = Visibility.Visible;
+            StatusProgressPanel.Visibility = Visibility.Visible;
             RpuProgressBar.IsIndeterminate = true;
             RpuProgressText.Visibility = Visibility.Collapsed;
             SetMediaInfoProgressBadge(_mediaInfoOperationBadgeText);
@@ -2253,6 +2254,22 @@ HomePanel.Visibility = Visibility.Collapsed;
     private void UpdateProcessStageWidth()
     {
         if (ProcessStagesViewbox is null || StatusFooterGrid is null || StatusRightBadges is null) return;
+        if (_processStageModule == "Generator")
+        {
+            // Keep the generator cards at a stable, text-sized width. The changing
+            // status badge on the right must not stretch the three cards.
+            var labels = new[] { ProcessStageFirstText, ProcessStageSecondText, ProcessStageThirdText };
+            double textWidth = 0;
+            foreach (var label in labels)
+            {
+                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                textWidth = Math.Max(textWidth, label.DesiredSize.Width);
+            }
+            double naturalWidth = 3 * (textWidth + 60) + 40;
+            double available = Math.Max(0, StatusFooterGrid.ActualWidth - StatusRightBadges.ActualWidth - 10);
+            ProcessStagesViewbox.Width = Math.Min(naturalWidth, available);
+            return;
+        }
         ProcessStagesViewbox.Width = Math.Max(0, StatusFooterGrid.ActualWidth - StatusRightBadges.ActualWidth - 10);
     }
 
@@ -2302,6 +2319,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         Mp4Audio.SelectedIndex = 0;
         RemoveHdr.IsChecked = RemoveDv.IsChecked = false;
         GenDisplayEnabled.IsChecked = GenFilterEnabled.IsChecked = false;
+        GenL9.IsChecked = GenValidateXml.IsChecked = GenCustomTrim.IsChecked = GenOriginalRpu.IsChecked = false; GenTrimPath.Clear(); GenOriginalPath.Clear();
         GenArea.IsChecked = true;
         GenFrames.IsChecked = GenXml.IsChecked = false;
         GenPlot.IsChecked = true;

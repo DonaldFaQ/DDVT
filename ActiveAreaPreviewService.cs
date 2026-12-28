@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -214,11 +214,12 @@ internal static class ActiveAreaPreviewService
             bool hdr = hlg || video.HasPqSignal || video.HasDolbyVision ||
                 video.HdrFormat.Contains("HDR", StringComparison.OrdinalIgnoreCase) ||
                 video.DetectedFormat.Contains("HDR", StringComparison.OrdinalIgnoreCase);
+            string? colorFilter = await GetColorFilterAsync(path, map, token);
             string filter = IsDolbyVisionProfile5(video)
             ? "libplacebo=apply_dolbyvision=1:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,"
             : hdr
-                ? "zscale=primariesin=bt2020:transferin=" + (hlg ? "arib-std-b67" : "smpte2084") +
-                  ":matrixin=bt2020nc:rangein=limited:primaries=bt2020:transfer=linear:matrix=gbr:range=full:npl=100,format=gbrpf32le,tonemap=tonemap=mobius:desat=2,zscale=primaries=bt709:transfer=bt709:matrix=bt709:range=limited,format=yuv420p,"
+                ? colorFilter ?? ("zscale=primariesin=bt2020:transferin=" + (hlg ? "arib-std-b67" : "smpte2084") +
+                  ":matrixin=bt2020nc:rangein=limited:primaries=bt2020:transfer=linear:matrix=gbr:range=full:npl=100,format=gbrpf32le,tonemap=tonemap=mobius:desat=2,zscale=primaries=bt709:transfer=bt709:matrix=bt709:range=limited,format=yuv420p,")
                 : "";
             filter += highResolution ? "scale=w='min(3840,iw)':h='min(2160,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2" : "scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2";
             var selected = playlist
@@ -384,11 +385,12 @@ internal static class ActiveAreaPreviewService
         bool previewProfile5 = IsDolbyVisionProfile5(video) && (!nativeResolution ||
             !DDVT.Toolset.Core.Settings.ProcessingSettings.RenderDolbyVisionProfile5ScreenshotsInSdr);
         bool hdr = !previewProfile5 && (hlg || video.HasPqSignal || video.HasHdr10Base || video.HasDolbyVision);
+        string? colorFilter = await GetColorFilterAsync(path, map, token);
         string filter = previewProfile5 ? "" : IsDolbyVisionProfile5(video)
             ? "libplacebo=apply_dolbyvision=1:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format=yuv420p,"
             : hdr
-            ? "zscale=primariesin=bt2020:transferin=" + (hlg ? "arib-std-b67" : "smpte2084") +
-              ":matrixin=bt2020nc:rangein=limited:primaries=bt2020:transfer=linear:matrix=gbr:range=full:npl=100,format=gbrpf32le,tonemap=tonemap=mobius:desat=2,zscale=primaries=bt709:transfer=bt709:matrix=bt709:range=limited,format=yuv420p,"
+            ? colorFilter ?? ("zscale=primariesin=bt2020:transferin=" + (hlg ? "arib-std-b67" : "smpte2084") +
+              ":matrixin=bt2020nc:rangein=limited:primaries=bt2020:transfer=linear:matrix=gbr:range=full:npl=100,format=gbrpf32le,tonemap=tonemap=mobius:desat=2,zscale=primaries=bt709:transfer=bt709:matrix=bt709:range=limited,format=yuv420p,")
             : "";
         filter += nativeResolution ? "null" : fullQuality
             ? "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
@@ -407,6 +409,15 @@ internal static class ActiveAreaPreviewService
         return image;
     }
 
+    private static async Task<string?> GetColorFilterAsync(string path, string map, CancellationToken token)
+    {
+        string? probe = new ToolLocator().Find("ffprobe.exe");
+        if (probe is null) return null;
+        int? index = map.StartsWith("0:", StringComparison.Ordinal) &&
+            int.TryParse(map.AsSpan(2), out int parsed) ? parsed : null;
+        var colors = await VideoColorParameters.ReadAsync(probe, path, index, token);
+        return colors?.LinearToneMapFilter();
+    }
     internal static bool IsDolbyVisionProfile5(VideoAnalysisResult video) =>
         Regex.IsMatch(video.RpuProfile ?? "", @"^5(?:\.|$)") ||
         (video.DolbyVisionProfile ?? "").StartsWith("Profile 5", StringComparison.OrdinalIgnoreCase);

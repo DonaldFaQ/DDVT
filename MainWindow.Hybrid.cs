@@ -360,7 +360,8 @@ public partial class MainWindow
                 GenerationJson: generation, HdrToDvConfig: generation is null ? null : DemuxWorkflow.GenerationConfig(sourceVideo, HybridCm.SelectedIndex == 0),
                 TargetFps: plan is not null ? plan.Fps : HybridFpsEnabled.IsChecked == true ? HybridFps.SelectedIndex switch { 0 => "24000/1001", 1 => "24", 2 => "25", _ => null } : null, L6Mode: plan is not null ? plan.L6Mode : edit && CanUseHybridL6 && HybridL6Enabled.IsChecked == true ? HybridL6.SelectedIndex + 1 : 0, FixSceneCuts: plan is not null ? plan.FixScenes : edit && (pair is null ? HybridSceneFix.IsChecked == true : pair.SceneDelay.HasValue), MuxContainer: plan?.Mux ?? HybridMux.IsChecked == true);
             stage?.Invoke(T("Injecting metadata …"));
-            await new InjectorWorkflow(tools, runner).RunAsync(request, token, muxing: () => { logStep?.Invoke("Starting output muxing"); if (plan is null) WorkflowStatus(2, request.MuxContainer ? T("Muxing output …") : T("Saving"), true); stage?.Invoke(request.MuxContainer ? T("Muxing output …") : T("Saving")); }, overwriteApproved: overwrite, stepCompleted: logStep);
+                await new InjectorWorkflow(tools, runner).RunAsync(request, token, muxing: () => { logStep?.Invoke("Starting output muxing"); if (plan is null) WorkflowStatus(2, request.MuxContainer ? T("Muxing output …") : T("Saving"), true); stage?.Invoke(request.MuxContainer ? T("Muxing output …") : T("Saving")); }, overwriteApproved: overwrite, stepCompleted: logStep,
+                    copyProgress: progress is null ? null : value => Dispatcher.BeginInvoke(new Action(() => progress(value))));
     }
 
 }

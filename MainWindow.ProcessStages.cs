@@ -140,6 +140,7 @@ public partial class MainWindow
             icons[i].SetResourceReference(TextBlock.ForegroundProperty, brush);
             cards[i].ToolTip = warned ? T("Processing continued after a warning.") + Environment.NewLine + warning : null;
         }
+        if (module == "Generator") UpdateProcessStageWidth();
     }
 
     private void FinishProcessStages()

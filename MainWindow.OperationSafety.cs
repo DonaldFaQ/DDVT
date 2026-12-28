@@ -104,6 +104,10 @@ public partial class MainWindow
                     tempVideo = Math.Max(tempVideo, checked(frames * int.Parse(size.Groups[1].Value) * int.Parse(size.Groups[2].Value) / 2));
             }
             if (IsMKVtoMP4 && FakeProfile.IsChecked == true) tempVideo = checked(video * 2);
+            if (IsMKVtoMP4 && analysis is not null &&
+                (analysis.RpuProfile == "7" || analysis.DolbyVisionProfile.StartsWith("Profile 7", StringComparison.OrdinalIgnoreCase)))
+                // Layer extraction, optional interleaving and the MP4 staging files coexist.
+                tempVideo = Math.Max(tempVideo, checked(video * 4 + sourceSize));
             var insufficient = DiskSpaceCheck.Insufficient(tempVideo, 0, Array.Empty<string>());
             if (insufficient is null && targets.Length > 0)
                 insufficient = DiskSpaceCheck.InsufficientOutputs(tempVideo, targets.Select(p => (p, Estimate(p))));

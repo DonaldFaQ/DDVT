@@ -100,6 +100,26 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) == true) GenScenePath.Text = dialog.FileName;
     }
 
+    private void BrowseGeneratorTrimTemplate(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = T("Select a Dolby Vision trim template."),
+            Filter = T("JSON files (*.json)") + "|*.json", CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true) GenTrimPath.Text = dialog.FileName;
+    }
+
+    private void BrowseGeneratorOriginalRpu(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = T("Select an original RPU BIN file."),
+            Filter = "BIN (*.bin)|*.bin", CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) == true) GenOriginalPath.Text = dialog.FileName;
+    }
+
     private static bool TryGetSceneCutDrop(DragEventArgs e, out string? path)
     {
         path = null;

@@ -225,6 +225,10 @@ Copy `languages/de.localized_text` and its matching PNG flag, rename both files 
 
 The Injector can apply custom RPU editor JSON files. For supported structures and practical examples, see the upstream [dovi_tool editor examples](https://github.com/quietvoid/dovi_tool/tree/main/assets/editor_examples). Review the example settings before applying them to a video.
 
+## Changelog
+
+First Release
+
 ## Credits and licensing
 
 DDVT-Toolset by **DonaldFaQ / TeamQfG**. The project integrates third-party tools including FFmpeg, MediaInfo, dovi_tool, hdr10plus_tool, MKVToolNix and GPAC. Consult each tool's own license and notices when redistributing it. The bundled [GNU GPL version 3 text](Documentation/gpl-3.0.txt) is available for reference.

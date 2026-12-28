@@ -34,7 +34,8 @@ internal static class Hdr10PlusLabGenerator
     }
 
     internal static async Task GenerateAsync(string input, string output, string work, ToolLocator tools,
-        ProcessRunner runner, CancellationToken token, HdrAnalysisOptions? options = null)
+        ProcessRunner runner, CancellationToken token, HdrAnalysisOptions? options = null,
+        Action<double>? decodeProgress = null)
     {
         string Find(string name) => tools.Find(name) ?? throw new FileNotFoundException(
             T("Required tool '{0}' was not found in the tools folder.", name));
@@ -96,7 +97,7 @@ internal static class Hdr10PlusLabGenerator
         int[] maxima = new int[3];
         long[] histogram = new long[100001];
         long sum = 0, pixels = 0;
-        int frame = 0, sceneIndex = 0;
+        int frame = 0, sceneIndex = 0, lastPercent = -1;
         try
         {
             var stream = process.StandardOutput.BaseStream;
@@ -128,6 +129,12 @@ internal static class Hdr10PlusLabGenerator
                     Array.Clear(maxima); Array.Clear(histogram); sum = pixels = 0; sceneIndex++;
                 }
                 frame++;
+                int percent = (int)Math.Min(100, frame * 100L / frames);
+                if (percent != lastPercent)
+                {
+                    lastPercent = percent;
+                    decodeProgress?.Invoke(percent);
+                }
             }
             await process.WaitForExitAsync(token);
             string stderr = await errors;

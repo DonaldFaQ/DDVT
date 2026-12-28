@@ -42,7 +42,7 @@ internal static class ConsoleMode
         ["-remove"] = ["--dv", "--hdr"],
         ["-hybrid"] = ["-i=", "--dv=", "--hdr=", "--cm=", "--delay=", "--area=", "--fps=", "--l6=", "--scfix", "--no-scfix", "--raw"],
         ["-mkvtomp4"] = ["--audio=", "--fakep8"],
-        ["-generate"] = ["--type=", "--area=", "--crop", "--fps=", "--display=", "--denoise=", "--tune=", "--frames", "--l6", "--nol2", "--scenes=", "--mux", "--xml", "--plot", "--device=", "--metric=", "--threshold=", "--minlen=", "--probes=", "--sample=", "--scale=", "--no-crop", "--json"],
+        ["-generate"] = ["--type=", "--area=", "--crop", "--fps=", "--display=", "--denoise=", "--tune=", "--frames", "--l6", "--l9", "--nol2", "--validate-xml", "--trim-template=", "--original-rpu=", "--scenes=", "--mux", "--xml", "--plot", "--device=", "--metric=", "--threshold=", "--minlen=", "--probes=", "--sample=", "--scale=", "--no-crop", "--json"],
         ["-mediainfo"] = ["--activearea", "--scenecuts", "--1080="],
     };
 
@@ -320,7 +320,7 @@ internal static class ConsoleMode
                     bool mux = a.Has("--mux");
                     if (type == "hdr10p")
                     {
-                        string[] dvOnly = ["--area", "--crop", "--fps", "--display", "--denoise", "--tune", "--frames", "--l6", "--nol2", "--scenes", "--xml"];
+                        string[] dvOnly = ["--area", "--crop", "--fps", "--display", "--denoise", "--tune", "--frames", "--l6", "--l9", "--nol2", "--validate-xml", "--trim-template", "--original-rpu", "--scenes", "--xml"];
                         if (dvOnly.Any(a.Has)) throw new UsageException(T("These options require Dolby Vision generation: {0}", string.Join(", ", dvOnly.Where(a.Has))));
                         int Number(string key, int fallback, int min, int max)
                         {
@@ -349,7 +349,7 @@ internal static class ConsoleMode
                         { "1" => "hqdn3d=1.5:1.5:3:3", "2" => "hqdn3d=3:3:6:6", _ => "hqdn3d=6:6:9:9" } : null;
                         await ConsoleGenerator.RunAsync(a.Source, a.Output!, video, mux, a.Has("--xml"), a.Has("--plot"),
                             Area(a, video), a.Has("--crop"), fps, display, filter, a.Has("--frames"), tune,
-                            a.Has("--l6"), a.Has("--nol2"), a.Get("--scenes"), tools, runner, token);
+                            a.Has("--l6"), a.Has("--nol2"), a.Get("--scenes"), tools, runner, token, a.Get("--trim-template"), a.Has("--validate-xml"), a.Get("--original-rpu"), a.Has("--l9"));
                     }
                     break;
                 }
@@ -421,7 +421,8 @@ Usage: DDVT-Toolset.exe -i "video.mkv" -module [options] -o "output"
   --display 20|21|30|31|7|8
   --denoise 1|2|3      DV noise reduction.
   --tune 1|2|3|4|5     DV L1 analysis tuning.
-  --frames --l6 --nol2
+  --frames --l6 --l9 --nol2 --validate-xml
+  --trim-template FILE --original-rpu FILE
   --scenes -i FILE      DV scene-cut frame list.
   --device auto|cpu|cuda --metric hist|hybrid
   --threshold N --minlen N --probes N --sample 1..8 --scale 1..4 --no-crop
