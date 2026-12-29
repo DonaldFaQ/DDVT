@@ -11,6 +11,7 @@ public partial class CommandHelpWindow : Window
     internal CommandHelpWindow(string message, string title)
     {
         InitializeComponent();
+        AdaptiveWindowSizing.Initialize(this);
         Title = "DDVT-Toolset — " + title;
         TitleText.Text = title;
         ExampleTitle.Text = T("Example");

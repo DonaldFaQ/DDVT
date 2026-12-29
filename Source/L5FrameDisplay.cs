@@ -1,4 +1,5 @@
 using System.Globalization;
+using DDVT.Toolset.Core.Analysis;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -6,6 +7,24 @@ namespace DDVT.Toolset;
 
 internal static class L5FrameDisplay
 {
+    internal static long ResolveTotal(VideoAnalysisResult video)
+    {
+        if (long.TryParse(video.FrameCount, NumberStyles.Integer, CultureInfo.InvariantCulture, out long count) && count > 0)
+            return count;
+        if (video.VideoTracks.Count == 1 &&
+            long.TryParse(video.VideoTracks[0].Fields.GetValueOrDefault("FrameCount"), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out count) && count > 0)
+            return count;
+        if (double.IsFinite(video.DurationSeconds) && video.DurationSeconds > 0 &&
+            ActiveAreaPreviewService.TryFrameRate(video.FrameRate, out double fps))
+        {
+            double estimate = video.DurationSeconds * fps;
+            if (double.IsFinite(estimate) && estimate >= 1 && estimate < long.MaxValue)
+                return (long)Math.Round(estimate);
+        }
+        return 1;
+    }
+
     internal static string Rate(string rate)
     {
         if (!ActiveAreaPreviewService.TryFrameRate(rate, out double fps) || fps <= 0) return "";

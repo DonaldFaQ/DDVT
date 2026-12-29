@@ -168,9 +168,9 @@ public sealed class VideoAnalyzer
         // Three source queries and ten video fields, including duration on either input path.
         int fieldsRead = 0;
         void QueryCompleted() => videoActivity.ReportProgress(++fieldsRead * 100d / 13);
-        async Task<string> Read(string field, bool writeToDebugLog = true)
+        async Task<string> Read(string field, bool writeToDebugLog = true, bool complete = false)
         {
-            var r = await mediaInfo.QueryAsync( new[] { $"--output=Video;{field}", path }, cancellationToken: token);
+            var r = await mediaInfo.QueryAsync( new[] { $"--output=Video;{field}", path }, cancellationToken: token, complete: complete);
             QueryCompleted();
             var line = r.ExitCode == 0 ? r.StandardOutput.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() : null;
             string value = string.IsNullOrWhiteSpace(line) ? "N/A" : line;
@@ -220,7 +220,7 @@ public sealed class VideoAnalyzer
             sourceDetails = playlistDetails;
         }
         string codec = await Read("%Format%-%BitDepth%Bit-%ColorSpace%-%ChromaSubsampling%");
-        string fps = await Read("%FrameRate_String%"); string frames = await Read("%FrameCount%");
+        string fps = await Read("%FrameRate_String%"); string frames = await Read("%FrameCount%", complete: true);
         // Use MediaInfo's display-ready JSON strings (including cd/m2), not raw numeric tags.
         var firstVideoFields = mediaDetails.VideoTracks.FirstOrDefault()?.Fields;
         string maxCll = firstVideoFields is not null && firstVideoFields.TryGetValue("MaxCLL_String", out var maxCllString)
@@ -505,6 +505,16 @@ public sealed class VideoAnalyzer
                 }
                 finally { indexSlots.Release(); }
             }));
+        }
+
+        // Inform templates can concatenate values for multiple video tracks.
+        // Keep the per-track values from the complete JSON report instead.
+        if (!isRawElementaryStream && displayVideoTracks.Length > 0)
+        {
+            string[] counts = displayVideoTracks.Select(TrackFrames).ToArray();
+            if (counts.Length == 1) frames = counts[0];
+            else frames = string.Join("    ", counts.Select((count, index) =>
+                $"{(index == 0 ? "BL" : index == 1 ? "EL" : $"Stream {index + 1}")}: {count}"));
         }
 
         debugLog.Write("Analysis result", $"Video resolution: {resolution}\nCodec: {codec}\nFrame rate: {fps}\nVideo frames: {frames}");

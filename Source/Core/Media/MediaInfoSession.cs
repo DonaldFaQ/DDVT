@@ -137,7 +137,7 @@ internal sealed class MediaInfoSession : IDisposable
 
     // The existing callers use MediaInfo's CLI-style output templates.
     // Inform evaluates the same templates against the already-open handle.
-    internal Task<ProcessResult> QueryAsync(string[] arguments, CancellationToken cancellationToken)
+    internal Task<ProcessResult> QueryAsync(string[] arguments, CancellationToken cancellationToken, bool complete = false)
     {
         var token = cancellationToken;
         token.ThrowIfCancellationRequested();
@@ -145,7 +145,7 @@ internal sealed class MediaInfoSession : IDisposable
         bool json = arguments.Any(a => a.Equals("--Output=JSON", StringComparison.OrdinalIgnoreCase));
         string? template = arguments.FirstOrDefault(a => a.StartsWith("--output=", StringComparison.OrdinalIgnoreCase));
         if (!json && template is null) throw new ArgumentException("MediaInfo output template missing.", nameof(arguments));
-        _library.Option(_handle, "Complete", json ? "1" : "0");
+        _library.Option(_handle, "Complete", json || complete ? "1" : "0");
         _library.Option(_handle, "Inform", json ? "JSON" : template![9..]);
         string output = Marshal.PtrToStringUni(_library.Inform(_handle, IntPtr.Zero)) ?? "";
         token.ThrowIfCancellationRequested();

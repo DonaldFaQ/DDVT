@@ -18,7 +18,8 @@ internal sealed class UpdateProgressWindow : Window, IProgress<UpdateProgress>
     {
         Owner = owner;
         Title = "DDVT Toolset";
-        Width = 480;
+        AdaptiveWindowSizing.InitializeDialog(this);
+        if (owner.ActualWidth > 0) Width = Math.Min(MaxWidth, owner.ActualWidth * 0.45);
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;

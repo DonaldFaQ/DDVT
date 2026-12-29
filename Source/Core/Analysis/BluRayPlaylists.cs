@@ -29,13 +29,25 @@ internal sealed class BluRayPlaylists : IDisposable
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> SelectedClips = new(StringComparer.OrdinalIgnoreCase);
 
-    internal sealed record Selection(string Source, BluRayPlaylist Playlist);
+    internal sealed record Selection(string Source, BluRayPlaylist Playlist)
+    {
+        internal int? VideoOrdinal { get; init; }
+    }
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Selection> Selections = new(StringComparer.OrdinalIgnoreCase);
     internal static void MarkClip(string path, string source, BluRayPlaylist playlist)
     {
         SelectedClips.TryAdd(Path.GetFullPath(path), 0);
-        Selections[Path.GetFullPath(path)] = new(source, playlist);
+        string key = Path.GetFullPath(path);
+        var previous = Selections.GetValueOrDefault(key);
+        Selections[key] = previous is not null && string.Equals(previous.Source, source, StringComparison.OrdinalIgnoreCase) &&
+            previous.Playlist == playlist ? previous : new(source, playlist);
     }
+    internal static void SetVideoOrdinal(string path, int ordinal)
+    {
+        string key = Path.GetFullPath(path);
+        if (Selections.TryGetValue(key, out var selection)) Selections[key] = selection with { VideoOrdinal = ordinal };
+    }
+
     internal static Selection? GetSelection(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;

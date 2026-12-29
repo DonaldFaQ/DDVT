@@ -24,6 +24,16 @@ internal static class StartupToolCheck
 
 public partial class MainWindow
 {
+    private void OpenMissingToolOptions(IEnumerable<string> missing)
+    {
+        bool onlyMkv = missing.All(name => name.Equals("mkvmerge.exe", StringComparison.OrdinalIgnoreCase) ||
+                                           name.Equals("mkvextract.exe", StringComparison.OrdinalIgnoreCase));
+        OpenOptionsCategory(onlyMkv ? "Folders" : "Tools");
+        if (!onlyMkv)
+            _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
+                new Action(() => _toolsOptionsGroup?.BringIntoView()));
+    }
+
     private async Task CheckStartupToolsAsync()
     {
         _ = RefreshMissingToolIndicatorsAsync();
@@ -40,9 +50,7 @@ public partial class MainWindow
                 Environment.NewLine + Environment.NewLine +
                 T("Please install or download the missing tools in Options. Press OK to open Options."),
                 T("Required tools missing"), ToolMessageKind.Warning);
-            OpenOptionsCategory("Tools");
-            _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
-                new Action(() => _toolsOptionsGroup?.BringIntoView()));
+            OpenMissingToolOptions(missing);
         }
         finally { _missingToolNoticeOpen = false; }
     }

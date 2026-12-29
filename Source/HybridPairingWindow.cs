@@ -11,9 +11,9 @@ namespace DDVT.Toolset;
 
 internal sealed record HybridPairFile(string Path, VideoAnalysisResult Video)
 {
-    public bool Hdr10Plus => Video.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase);
+    public bool Hdr10Plus => Video.HasHdr10Plus;
     public bool HasMetadata => Hdr10Plus || Video.HasDolbyVision;
-    public bool Hdr => Video.HasHdr10Base || Video.DetectedFormat.Contains("HDR", StringComparison.OrdinalIgnoreCase);
+    public bool Hdr => Video.HasHdr10Base || (Hdr10Plus && Video.RpuProfile != "5" && !Video.IsEnhancementLayer);
 }
 
 internal sealed class HybridPair
@@ -21,6 +21,7 @@ internal sealed class HybridPair
     public HybridPairFile Source { get; set; }
     public HybridPairFile? Donor { get; set; }
     public bool SourceMissing { get; set; } = false;
+    public bool IsManual { get; set; }
     public bool IsValid => !SourceMissing && Source.Video.RpuProfile != "5" &&
         (Source.Hdr || Source.Video.HasDolbyVision) && (Donor is null ? Source.Hdr10Plus : Donor.HasMetadata);
     public string? AreaResult { get; set; }
@@ -39,7 +40,9 @@ internal sealed class HybridPair
     public HybridPair(string reason, HybridPairFile source, HybridPairFile? donor = null)
     { Reason = reason; Source = source; Donor = donor; }
     public string Reason { get; set; }
-    public HybridPair Copy() => new(Reason, Source, Donor) { DvOverride = DvOverride, HdrOverride = HdrOverride, OptionsExpanded = OptionsExpanded, SourceMissing = SourceMissing, AreaResult = AreaResult, SceneResult = SceneResult, MeasuredArea = MeasuredArea, EditedArea = EditedArea, SceneDelay = SceneDelay, ScannedDelay = ScannedDelay, ScannedMatches = [.. ScannedMatches], EditedMatches = [.. EditedMatches], AreaFailed = AreaFailed, SceneFailed = SceneFailed };
+    public string? DisplayName { get; set; }
+    public string Title => string.IsNullOrWhiteSpace(DisplayName) ? System.IO.Path.GetFileNameWithoutExtension(Source.Path) : DisplayName;
+    public HybridPair Copy() => new(Reason, Source, Donor) { IsManual = IsManual, DisplayName = DisplayName, DvOverride = DvOverride, HdrOverride = HdrOverride, OptionsExpanded = OptionsExpanded, SourceMissing = SourceMissing, AreaResult = AreaResult, SceneResult = SceneResult, MeasuredArea = MeasuredArea, EditedArea = EditedArea, SceneDelay = SceneDelay, ScannedDelay = ScannedDelay, ScannedMatches = [.. ScannedMatches], EditedMatches = [.. EditedMatches], AreaFailed = AreaFailed, SceneFailed = SceneFailed };
 }
 
 internal sealed class HybridPairingWindow : Window
@@ -60,34 +63,90 @@ internal sealed class HybridPairingWindow : Window
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out CursorPoint point);
-    private Popup? dragPreview;
+    private System.Windows.Documents.AdornerLayer? dragLayer;
+    private TileDragAdorner? dragPreview;
+    private FrameworkElement? looseDropArea;
+    private Point dragPreviewGrip;
+
+    private sealed class TileDragAdorner : System.Windows.Documents.Adorner
+    {
+        private readonly ImageBrush image;
+        internal Point Position;
+        internal double Alpha = 1;
+        internal TileDragAdorner(UIElement owner, Border tile) : base(owner)
+        {
+            IsHitTestVisible = false;
+            double dpi = VisualTreeHelper.GetDpi(tile).DpiScaleX;
+            var snapshot = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                Math.Max(1, (int)Math.Ceiling(tile.ActualWidth * dpi)),
+                Math.Max(1, (int)Math.Ceiling(tile.ActualHeight * dpi)),
+                96 * dpi, 96 * dpi, PixelFormats.Pbgra32);
+            // Capture in tile-local coordinates so a lower row's layout offset
+            // cannot move the preview outside the bitmap. Apply opacity only on drag.
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                var outline = new Rect(.5, .5, tile.ActualWidth - 1, tile.ActualHeight - 1);
+                dc.DrawRoundedRectangle(tile.Background, null, outline, 8, 8);
+                var content = new VisualBrush(tile.Child)
+                {
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(tile.Child.RenderSize),
+                    AutoLayoutContent = false,
+                    Stretch = Stretch.Fill
+                };
+                dc.DrawRectangle(content, null, new Rect(new Point(1, 1), tile.Child.RenderSize));
+                dc.DrawRoundedRectangle(null, new Pen(tile.BorderBrush, 1), outline, 8, 8);
+            }
+            snapshot.Render(visual);
+            snapshot.Freeze();
+            image = new ImageBrush(snapshot)
+            {
+                Stretch = Stretch.Fill
+            };
+            Size = tile.RenderSize;
+        }
+        private Size Size { get; }
+        protected override void OnRender(DrawingContext dc)
+        {
+            dc.PushOpacity(Alpha);
+            dc.DrawRectangle(image, null, new Rect(Position, Size));
+            dc.Pop();
+        }
+        internal void Refresh() => InvalidateVisual();
+    }
+
     private void MoveDragPreview()
     {
         if (dragPreview is null || !GetCursorPos(out var point)) return;
-        dragPreview.HorizontalOffset = point.X + 14;
-        dragPreview.VerticalOffset = point.Y + 14;
+        var screen = new Point(point.X, point.Y);
+        var position = ((UIElement)Content).PointFromScreen(screen);
+        dragPreview.Position = new Point(position.X - dragPreviewGrip.X, position.Y - dragPreviewGrip.Y);
+        bool inLeft = looseDropArea is { IsVisible: true } left &&
+            new Rect(left.RenderSize).Contains(left.PointFromScreen(screen));
+        dragPreview.Alpha = inLeft ? .75 : 1;
+        dragPreview.Refresh();
     }
-    private void ShowDragPreview(HybridPairFile file)
+
+    private void ShowDragPreview(Border tile)
     {
-        var name = new TextBlock { Text = System.IO.Path.GetFileName(file.Path), FontSize = 14,
-            FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 520, VerticalAlignment = VerticalAlignment.Center };
-        name.SetResourceReference(TextBlock.ForegroundProperty, "TextMain");
-        var frame = new Border { Child = name, Padding = new Thickness(12,8,12,8),
-            BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(8), Opacity = .94 };
-        frame.SetResourceReference(Border.BackgroundProperty, "Panel2");
-        frame.SetResourceReference(Border.BorderBrushProperty, "Accent");
-        dragPreview = new Popup { Child = frame, AllowsTransparency = true,
-            Placement = PlacementMode.Absolute, IsHitTestVisible = false, IsOpen = true };
+        HideDragPreview();
+        dragLayer = System.Windows.Documents.AdornerLayer.GetAdornerLayer((UIElement)Content);
+        if (dragLayer is null || tile.RenderSize.Width <= 0 || tile.RenderSize.Height <= 0) return;
+        dragPreviewGrip = tile.PointFromScreen(GetCursorPos(out var cursor)
+            ? new Point(cursor.X, cursor.Y) : tile.PointToScreen(new Point()));
+        dragPreview = new TileDragAdorner((UIElement)Content, tile);
+        dragLayer.Add(dragPreview);
         MoveDragPreview();
     }
+
     private void HideDragPreview()
     {
-        if (dragPreview is null) return;
-        dragPreview.IsOpen = false;
-        dragPreview.Child = null;
+        if (dragPreview is not null) dragLayer?.Remove(dragPreview);
         dragPreview = null;
-    }    private void ClearDropHint()
+        dragLayer = null;
+    }
+    private void ClearDropHint()
     {
         if (dropPreview is { } adorner)
         {
@@ -108,7 +167,7 @@ internal sealed class HybridPairingWindow : Window
         }
         if (!loose.Remove(file)) return;
         bool metadataOnly = file.HasMetadata && (!file.Hdr10Plus || file.Video.RpuProfile == "5");
-        pairs.Insert(0, new HybridPair(T("Manual assignment"), file) { SourceMissing = metadataOnly });
+        pairs.Insert(0, new HybridPair(T("Manual assignment"), file) { SourceMissing = metadataOnly, IsManual = true });
         Render();
         pairScroll.ScrollToTop();
     }
@@ -120,10 +179,35 @@ internal sealed class HybridPairingWindow : Window
         if (!CanAssignMetadata(pair, file)) return;
         loose.Remove(file);
         pair.Donor = file;
-        pair.Reason = T("Manual assignment");
+        pair.IsManual = true; pair.Reason = T("Manual assignment");
         ClearAnalysis(pair);
         Render();
     }
+    private Action? TileDestination(Point position, bool hint)
+    {
+        if (dragging is null || analysisCancellation is not null) return null;
+        bool Inside(FrameworkElement element) => element.IsVisible &&
+            new Rect(new Point(), element.RenderSize).Contains(TranslatePoint(position, element));
+        if (looseDropArea is { } left && Inside(left))
+        {
+            ClearDropHint();
+            return dragRemove;
+        }
+        if (!Inside(pairScroll))
+        {
+            ClearDropHint();
+            return null;
+        }
+        var node = pairScroll.InputHitTest(TranslatePoint(position, pairScroll)) as DependencyObject;
+        if (node is null || !ResolvePairDrop(node, out var action))
+        {
+            ClearDropHint();
+            return null;
+        }
+        if (hint) UpdateDropHint(node);
+        return action;
+    }
+
     private bool ResolvePairDrop(DependencyObject? node, out Action? apply)
     {
         apply = null;
@@ -151,6 +235,14 @@ internal sealed class HybridPairingWindow : Window
             apply = () => CreatePair(file);
             return true;
         }
+        // Swapping assigned tiles preserves both roles and both pairs.
+        // Validate the resulting pairs before advertising a drop.
+        if (rowFile is not null && rowFile != file && CanSwap(file, rowFile))
+        {
+            apply = () => Swap(file, rowFile);
+            return true;
+        }
+        if (rowFile is not null && !loose.Contains(file)) return false;
         bool sourceSlot = pair.SourceMissing ? rowFile is null : rowFile == pair.Source;
         if (rowFile is null && !pair.SourceMissing)
             sourceSlot = false;
@@ -192,7 +284,7 @@ internal sealed class HybridPairingWindow : Window
                     else loose.Add(pair.Source);
                     pair.Source = file;
                 }
-                pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
+                pair.IsManual = true; pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
             };
             return true;
         }        if (!loose.Contains(file))
@@ -207,7 +299,7 @@ internal sealed class HybridPairingWindow : Window
                     if (sourceSlot) { pair.Source = file; pair.SourceMissing = false; }
                     else pair.Donor = file;
                     loose.Remove(file);
-                    pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
+                    pair.IsManual = true; pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
                 };
                 return true;
             }
@@ -233,17 +325,17 @@ internal sealed class HybridPairingWindow : Window
                     pair.Donor = file;
                 }
             }
-            pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
+            pair.IsManual = true; pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render();
         };
         return true;
     }
-    private void UpdateDropHint(DragEventArgs e)
+    private void UpdateDropHint(DependencyObject hit)
     {
         if (dragging is not { } file) { ClearDropHint(); return; }
         HybridPair? pair = null;
         HybridPairFile? hoveredFile = null;
         Border? hoveredFrame = null;
-        for (DependencyObject? node = e.OriginalSource as DependencyObject; node is not null;)
+        for (DependencyObject? node = hit; node is not null;)
         {
             if (node is Border border)
             {
@@ -305,11 +397,13 @@ internal sealed class HybridPairingWindow : Window
     private readonly Border statusFrame = new() { Visibility = Visibility.Collapsed };
     private System.Windows.Point dragOrigin;
     private HybridPairFile? dragging;
+
+    private Action? dragRemove;
     private HybridPairFile? copied;
     private readonly Func<HybridPair, bool, CancellationToken, Action<double?, int?, int?>, Task<string>> analyze;
     private CancellationTokenSource? analysisCancellation;
-    private readonly Button areaButton = new() { Content = T("Active Area analysis"), MinWidth = 140, Height = 40, Margin = new Thickness(0,0,10,0) };
-    private readonly Button sceneButton = new() { Content = T("Scenecuts analysis"), MinWidth = 140, Height = 40, Margin = new Thickness(0,0,10,0) };
+    private readonly Button areaButton = new() { Content = T("Active Area Analysis"), MinWidth = 140, Height = 40, Margin = new Thickness(0,0,10,0) };
+    private readonly Button sceneButton = new() { Content = T("Scene Cut Analysis"), MinWidth = 140, Height = 40, Margin = new Thickness(0,0,10,0) };
     private readonly Button resetButton = new() { Width = 40, Height = 40, Margin = new Thickness(0,0,10,0), ToolTip = T("Reset") };
     private Button discardButton = null!;
     private readonly Button addSinglesButton = new() { Width = 40, Height = 40, Margin = new Thickness(10,0,0,0) };
@@ -332,13 +426,14 @@ internal sealed class HybridPairingWindow : Window
     {
         this.analyze = analyze;
         Owner = owner;
+        InfoBadgeAnimatedOutline.SetSuppressed(this, true);
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/Hybrid.ico"));
         pairs = initial.Select(p => p.Copy()).ToList();
         allFiles = files.ToList();
         automaticPairs = automatic.Select(p => p.Copy()).ToList();
         loose = allFiles.Where(f => !pairs.Any(p => p.Source.Path == f.Path || p.Donor?.Path == f.Path)).ToList();
         Title = DdvtWindowTitle.PairAssignment;
-        Width = 1200; Height = 800; MinWidth = 900; MinHeight = 600;
+        AdaptiveWindowSizing.Initialize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "Bg");
         SetResourceReference(ForegroundProperty, "TextMain");
@@ -441,50 +536,16 @@ internal sealed class HybridPairingWindow : Window
         DockPanel.SetDock(statusFrame, Dock.Bottom); root.Children.Add(statusFrame);
 
         pairScroll.Content = list;
-        pairScroll.AllowDrop = true;
-        pairScroll.PreviewDragOver += (_, e) =>
-        {
-            if (dragging is null) return;
-            e.Effects = ResolvePairDrop(e.OriginalSource as DependencyObject, out var ignoredAction)
-                ? DragDropEffects.Move : DragDropEffects.None;
-            UpdateDropHint(e);
-            e.Handled = true;
-        };
-        pairScroll.PreviewDrop += (_, e) =>
-        {
-            ClearDropHint();
-            if (dragging is null) return;
-            if (ResolvePairDrop(e.OriginalSource as DependencyObject, out var apply))
-            {
-                e.Effects = DragDropEffects.Move;
-                e.Handled = true;
-                // Update the model after the native drag loop has returned.
-                Dispatcher.BeginInvoke(apply!);
-            }
-            else { e.Effects = DragDropEffects.None; e.Handled = true; }
-        };
-        pairScroll.PreviewDrop += (_, _) => ClearDropHint();
-        pairScroll.DragLeave += (_, e) =>
-        {
-            var point = e.GetPosition(pairScroll);
-            if (point.X < 0 || point.Y < 0 || point.X >= pairScroll.ActualWidth || point.Y >= pairScroll.ActualHeight) ClearDropHint();
-        };
         pairScroll.Background = DdvtPalette.Get("ClearSurface");
-        pairScroll.DragOver += (_, e) =>
-        {
-            e.Effects = dragging is { } file && CanCreatePair(file)
-                ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        };
-        pairScroll.Drop += (_, e) =>
-        {
-            if (dragging is { } file && CanCreatePair(file)) CreatePair(file);
-            e.Handled = true;
-        };
         var columns = new Grid();
-        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.28, GridUnitType.Star), MinWidth = 160 });
+        const string splitKey = "HybridPairingWindow.SplitRatio";
+        var savedLayout = DDVT.Toolset.Core.Settings.AppSettings.LoadModule("AuxiliaryWindows");
+        double splitRatio = double.TryParse(savedLayout[splitKey]?.ToString(), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out double savedRatio) && double.IsFinite(savedRatio) &&
+            savedRatio > 0 && savedRatio < 1 ? savedRatio : 0.35;
+        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(splitRatio, GridUnitType.Star), MinWidth = 160 });
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
-        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.72, GridUnitType.Star), MinWidth = 260 });
+        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - splitRatio, GridUnitType.Star), MinWidth = 260 });
         var splitter = new GridSplitter
         {
             Width = 20, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
@@ -499,40 +560,32 @@ internal sealed class HybridPairingWindow : Window
         splitterHitArea.SetValue(System.Windows.Controls.Panel.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
         splitterHitArea.AppendChild(splitterVisual);
         splitter.Template = new ControlTemplate(typeof(GridSplitter)) { VisualTree = splitterHitArea };
+        splitter.DragCompleted += (_, _) =>
+        {
+            double leftWidth = columns.ColumnDefinitions[0].ActualWidth;
+            double rightWidth = columns.ColumnDefinitions[2].ActualWidth;
+            if (leftWidth <= 0 || rightWidth <= 0) return;
+            double ratio = leftWidth / (leftWidth + rightWidth);
+            string? error = DDVT.Toolset.Core.Settings.AppSettings.SaveModuleValue("AuxiliaryWindows", splitKey, ratio);
+            if (error is not null) System.Diagnostics.Debug.WriteLine(error);
+        };
         splitter.Background = System.Windows.Media.Brushes.Transparent;
         Grid.SetColumn(splitter, 1);
         var looseScroll = new ScrollViewer { Content = unassignedHost, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             AllowDrop = true, Background = DdvtPalette.Get("ClearSurface") };
-        looseScroll.DragOver += (_, e) =>
-        {
-            e.Effects = dragging is { } file && !loose.Contains(file) ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        };
-        looseScroll.Drop += (_, e) =>
-        {
-            if (dragging is { } file && !loose.Contains(file))
-            {
-                var pair = pairs.FirstOrDefault(p => p.Source == file || p.Donor == file);
-                if (pair is not null) Remove(pair, pair.Source == file);
-            }
-            e.Handled = true;
-        };
+        looseDropArea = looseScroll;
+
         columns.Children.Add(looseScroll);
         columns.Children.Add(splitter);
         Grid.SetColumn(pairScroll, 2); columns.Children.Add(pairScroll);
         root.Children.Add(columns); Content = root;
-        AllowDrop = true;
-        DragOver += (_, e) =>
+        PreviewKeyDown += (_, e) =>
         {
-            if (e.Handled) return;
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
-        };
-        Drop += (_, e) =>
-        {
-            // An unhandled drop has no valid destination. Keep the original assignment.
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
+            if (e.Key == Key.Escape && dragging is not null)
+            {
+                Mouse.Capture(null);
+                e.Handled = true;
+            }
         };
         PreviewMouseWheel += (_, e) =>
         {
@@ -677,15 +730,39 @@ internal sealed class HybridPairingWindow : Window
             row.Children.Add(right);
             notice.Children.Add(row);
             if (loose.Count > 0)
-                AddNotice(T("{0} unassigned files will be ignored.", loose.Count), false, left);
+{
+                var unassignedNotice = InfoBadge("! " + T("{0} unassigned files will be ignored.", loose.Count).TrimStart('⚠', ' ', '!'));
+                unassignedNotice.RenderTransform = new TranslateTransform(0, 5);
+                left.Children.Add(unassignedNotice);
+            }
             if (selected.Any(p => p.SceneResult is null || p.SceneFailed))
             {
-                var sceneNotice = AddNotice(T("Scene cuts have not been confirmed for all selected pairs. Frame delay may remain undetected."), true, right);
+                var sceneNotice = InfoBadge("! " + T("Scene cuts have not been confirmed for all selected pairs. Frame delay may remain undetected.").TrimStart('⚠', ' ', '!'));
+                right.Children.Add(sceneNotice);
                 sceneNotice.Margin = new Thickness(0,5,10,0);
                 sceneNotice.VerticalAlignment = VerticalAlignment.Bottom;
             }
         }
     }
+    private static Border InfoBadge(string message)
+    {
+        var text = new TextBlock
+        {
+            Text = message,
+            Style = (Style)Application.Current.FindResource("DdvtSourceInfoText"),
+            FontSize = InfoBadgeMetrics.Standard.FontSize,
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap
+        };
+        return new Border
+        {
+            Child = text,
+            Style = (Style)Application.Current.FindResource("DdvtInputInfoBadge"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+    }
+
     private static Border WarningBadge(string message)
     {
         var text = new TextBlock { Text = "⚠ " + message.TrimStart('⚠', ' '), FontSize = 14,
@@ -840,9 +917,15 @@ internal sealed class HybridPairingWindow : Window
         areaRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var area = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         var areaTitle = new TextBlock { Text = T("Active Area"), Style = (Style)Application.Current.FindResource("DdvtOptionGroupTitle"), Width = 105, VerticalAlignment = VerticalAlignment.Center };
+        if (!pair.SourceMissing)
+        {
+            areaTitle.Cursor = Cursors.Hand;
+            areaTitle.ToolTip = T("Start RPU L5 Editor");
+            areaTitle.MouseLeftButtonUp += async (_, e) => { e.Handled = true; await OpenPairL5EditorAsync(pair, areaTitle); };
+        }
         area.Children.Add(areaTitle);
         if (pair.MeasuredArea is not { } measured)
-            area.Children.Add(WarningBadge(T("Analysis required")));
+            area.Children.Add(InfoBadge(T("Analysis required")));
         else
         {
             var edit = pair.EditedArea ?? measured;
@@ -885,9 +968,9 @@ internal sealed class HybridPairingWindow : Window
         scene.Children.Add(sceneTitle);
         scene.ToolTip = sceneTitle.ToolTip;
         if (pair.SceneResult is null)
-            scene.Children.Add(WarningBadge(T("Optional · Not analyzed")));
+            scene.Children.Add(InfoBadge(T("Optional · Not analyzed")));
         else if (pair.ScannedDelay is null)
-            scene.Children.Add(WarningBadge(T("Delay unavailable")));
+            scene.Children.Add(InfoBadge("! " + T("Delay unavailable").TrimStart('⚠', ' ', '!')));
         else
         {
             var delayBox = NumberField(pair.SceneDelay ?? 0, pair.ScannedDelay.Value, n =>
@@ -965,13 +1048,9 @@ internal sealed class HybridPairingWindow : Window
         list.Children.Add(new TextBlock { Text = T("Create new pair"),
             Style = (Style)Application.Current.FindResource("DdvtOptionGroupTitle"), Margin = new Thickness(0,0,0,10) });
         var newPair = new TextBlock { Text = T("Create new pair"), Foreground = DdvtPalette.Get("TextMuted"), Margin = new Thickness(10,0,10,0), MinHeight = 40, VerticalAlignment = VerticalAlignment.Center, AllowDrop = true };
-        newPair.DragOver += (_,e) => { e.Effects = dragging is { } file && CanCreatePair(file) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
-        newPair.Drop += (_,e) =>
-        {
-            if (dragging is { } file && CanCreatePair(file)) CreatePair(file);
-            e.Handled = true;
-        };
+
         var newPairFrame = createPairFrame = Frame(newPair);
+        newPairFrame.Effect = null;
         newPairFrame.Margin = new Thickness(0,0,0,10);
         list.Children.Add(newPairFrame);
         list.Children.Add(new TextBlock { Text = T("Active pairs"),
@@ -983,11 +1062,11 @@ internal sealed class HybridPairingWindow : Window
             var head = new DockPanel { Margin = new Thickness(0,0,0,10) };
             index++;
 
-            var pairTitle = new TextBlock { Text = System.IO.Path.GetFileNameWithoutExtension(pair.Source.Path),
-                ToolTip = T("Start RPU L5 Editor"), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center,
+            var pairTitle = new TextBlock { Text = pair.Title,
+                VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis };
-            pairTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextMain");
-            pairTitle.MouseLeftButtonUp += async (_, e) => { e.Handled = true; await OpenPairL5EditorAsync(pair, pairTitle); };
+            HybridPairTitle.Update(pairTitle, pair);
+            HybridPairTitle.EnableRename(pairTitle, pair, head);
             DockPanel.SetDock(pairTitle, Dock.Left); head.Children.Add(pairTitle);
             head.Children.Add(new TextBlock { Text = pair.SourceMissing ? T("Drop source video here") : pair.Donor is null ? (pair.Source.Hdr10Plus ? T("HDR10+ · Single file") : T("Drop metadata video here")) : pair.Reason, Foreground = DdvtPalette.Get("TextMuted"), HorizontalAlignment = HorizontalAlignment.Right });
             panel.Children.Add(head);
@@ -996,26 +1075,7 @@ internal sealed class HybridPairingWindow : Window
             {
                 var sourceDrop = new TextBlock { Text = T("Drop source video here"), Foreground = DdvtPalette.Get("TextMuted"),
                     Margin = new Thickness(10,0,10,5), MinHeight = 40, VerticalAlignment = VerticalAlignment.Center, AllowDrop = true };
-                sourceDrop.DragOver += (_, e) =>
-                {
-                    e.Effects = dragging is { } file && loose.Contains(file) && file.Video.RpuProfile != "5" &&
-                        file.Hdr ? DragDropEffects.Move : DragDropEffects.None;
-                    e.Handled = true;
-                };
-                sourceDrop.Drop += (_, e) =>
-                {
-                    if (dragging is { } file && loose.Contains(file) && file.Video.RpuProfile != "5" && file.Hdr)
-                    {
-                        loose.Remove(file);
-                        pair.Donor = pair.Source;
-                        pair.Source = file;
-                        pair.SourceMissing = false;
-                        pair.Reason = T("Manual assignment");
-                        ClearAnalysis(pair);
-                        Render();
-                    }
-                    e.Handled = true;
-                };
+
                 dropSlots[pair] = sourceDrop;
                 videoGroup.Children.Add(sourceDrop);
                 videoGroup.Children.Add(FileRow(pair.Source, T("Metadata source video"), () => Remove(pair, true)));
@@ -1029,20 +1089,20 @@ internal sealed class HybridPairingWindow : Window
                 else
                 {
                     var drop = new TextBlock { Text = T("Drop metadata video here"), Foreground = DdvtPalette.Get("TextMuted"), Margin = new Thickness(10,0,10,0), MinHeight = 40, VerticalAlignment = VerticalAlignment.Center, AllowDrop = true };
-                    drop.Drop += (_,e) => { if (dragging is { HasMetadata: true } file && loose.Contains(file)) { loose.Remove(file); pair.Donor = file; pair.Reason = T("Manual assignment"); ClearAnalysis(pair); Render(); } e.Handled = true; };
-                    drop.DragOver += (_,e) => { e.Effects = dragging is { HasMetadata: true } file && loose.Contains(file) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
-                    drop.Background = System.Windows.Media.Brushes.Transparent;
+                    drop.Background = Brushes.Transparent;
+                    dropSlots[pair] = drop;
                     var metadataMenu = new ContextMenu();
                     var pasteMetadata = new MenuItem { Header = T("Paste video") };
                     pasteMetadata.Click += (_, _) => { if (copied is { } file) AssignMetadata(pair, file); };
                     metadataMenu.Opened += (_, _) => pasteMetadata.IsEnabled = copied is { } file && CanAssignMetadata(pair, file);
                     metadataMenu.Items.Add(pasteMetadata);
-                    drop.ContextMenu = metadataMenu;                    dropSlots[pair] = drop;
+                    drop.ContextMenu = metadataMenu;
                     videoGroup.Children.Add(drop);
                 }
             }
             videoGroup.Background = Brushes.Transparent;
             var videosFrame = Frame(videoGroup);
+            videosFrame.Effect = null;
             if (videoGroup.Children.Count > 0 && videoGroup.Children[^1] is FrameworkElement lastVideo)
                 lastVideo.Margin = new Thickness(lastVideo.Margin.Left, lastVideo.Margin.Top, lastVideo.Margin.Right, 0);
             videosFrame.Padding = new Thickness(pair.IsValid ? 10 : 5);
@@ -1058,9 +1118,11 @@ internal sealed class HybridPairingWindow : Window
                 settingsLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var settingsFrame = new Border { Child = settingsLayout, Padding = new Thickness(0) };
                 settingsFrame.SetResourceReference(FrameworkElement.StyleProperty, "DdvtModuleSection");
+                settingsFrame.Effect = null;
                 var expand = new Button
                 {
                     Width = 15, Height = double.NaN, Padding = new Thickness(0),
+                    RenderTransform = new TranslateTransform(0, -5),
                     Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left,
                     Content = pair.OptionsExpanded ? "‹" : "›", FontSize = 16,
@@ -1131,70 +1193,17 @@ internal sealed class HybridPairingWindow : Window
             else panel.Children.Add(videosFrame);
             panel.Children.Add(Editors(pair));
             var pairFrame = Frame(panel);
+            pairFrame.Effect = null;
             pairFrame.SetResourceReference(Border.BackgroundProperty, "Bg");
             pairFrames[pair] = videosFrame;
             dropFrames[pairFrame] = pair;
             pairFrame.Margin = new Thickness(0,index == 1 ? 0 : 60,0,index == pairs.Count ? 10 : 0);
-            pairFrame.AllowDrop = true;
-            // Handle unassigned metadata before child video rows consume the drag event.
-            pairFrame.PreviewDragOver += (_, e) =>
-            {
-                if (dragging is { } file && CanAssignMetadata(pair, file))
-                {
-                    e.Effects = DragDropEffects.Move;
-                    e.Handled = true;
-                }
-            };
-            pairFrame.PreviewDrop += (_, e) =>
-            {
-                if (dragging is { } file && CanAssignMetadata(pair, file))
-                {
-                    e.Effects = DragDropEffects.Move;
-                    e.Handled = true;
-                    AssignMetadata(pair, file);
-                }
-            };            pairFrame.DragOver += (_, e) =>
-            {
-                bool valid = dragging is { } file && loose.Contains(file) && (pair.SourceMissing
-                    ? file.Video.RpuProfile != "5" && (file.Hdr || file.Video.HasDolbyVision)
-                    : pair.Donor is null && file.HasMetadata);
-                e.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
 
-                e.Handled = true;
-            };
-
-            pairFrame.Drop += (_, e) =>
-            {
-                SetPairFrameStatus(videosFrame, pair);
-                if (dragging is { } file && loose.Contains(file))
-                {
-                    if (pair.SourceMissing && file.Video.RpuProfile != "5" && (file.Hdr || file.Video.HasDolbyVision))
-                    {
-                        loose.Remove(file);
-                        pair.Donor = pair.Source;
-                        pair.Source = file;
-                        pair.SourceMissing = false;
-                        pair.Reason = T("Manual assignment");
-                        ClearAnalysis(pair);
-                        Render();
-                    }
-                    else if (!pair.SourceMissing && pair.Donor is null && file.HasMetadata)
-                    {
-                        loose.Remove(file);
-                        pair.Donor = file;
-                        pair.Reason = T("Manual assignment");
-                        ClearAnalysis(pair);
-                        Render();
-                    }
-                }
-                e.Handled = true;
-            };
             list.Children.Add(pairFrame);
         }
         unassignedHost.Children.Add(new TextBlock { Text = T("Unassigned files"), Style = (Style)Application.Current.FindResource("DdvtOptionGroupTitle"), Margin = new Thickness(0,0,0,10) });
         var unassigned = new StackPanel { AllowDrop = true, MinHeight = 40 };
-        unassigned.Drop += (_,e) => { if (dragging is { } file && !loose.Contains(file)) { var p = pairs.FirstOrDefault(x => x.Source == file || x.Donor == file); if (p != null) Remove(p, p.Source == file); } e.Handled = true; };
-        unassigned.DragOver += (_,e) => { e.Effects = dragging is { } file && !loose.Contains(file) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+
         foreach (var file in loose) unassigned.Children.Add(FileRow(file, "", null));
         if (loose.Count == 0) unassigned.Children.Add(new TextBlock { Text = T("No files"), Foreground = DdvtPalette.Get("TextMuted") });
         var unassignedFrame = Frame(unassigned);
@@ -1278,13 +1287,29 @@ internal sealed class HybridPairingWindow : Window
         }
         filename.Inlines.Add(new System.Windows.Documents.Run(System.IO.Path.GetFileName(file.Path)));
         row.Children.Add(filename);
-        var tileLayers = new Grid { ClipToBounds = true };
-        var gloss = new Border { CornerRadius = new CornerRadius(7), Opacity = .30, IsHitTestVisible = false };
-        gloss.SetResourceReference(Border.BackgroundProperty, "DdvtTileStaticGloss");
-        tileLayers.Children.Add(gloss);
+        var tileLayers = new Grid();
+        // The raised surface is a separate layer behind the text and badges.
+        var raisedSurface = new Border
+        {
+            CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(2),
+            IsHitTestVisible = false
+        };
+        raisedSurface.SetResourceReference(Border.BackgroundProperty, "DdvtTileSurface");
+        raisedSurface.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
+        var tileShadow = new System.Windows.Media.Effects.DropShadowEffect
+        { BlurRadius = 5, ShadowDepth = 2, Direction = 270, Opacity = .65 };
+        if (TryFindResource("BgColor") is Color shadowColor) tileShadow.Color = shadowColor;
+        raisedSurface.Effect = tileShadow;
+        tileLayers.Children.Add(raisedSurface);
+        var glassSurface = new Border { CornerRadius = new CornerRadius(7), IsHitTestVisible = false };
+        glassSurface.SetResourceReference(Border.BackgroundProperty, "DdvtControlGlassSheen");
+        tileLayers.Children.Add(glassSurface);
         row.Margin = new Thickness(8,3,8,3);
-        tileLayers.Children.Add(row);
-        var fileFrame = new Border { Child = tileLayers, BorderThickness = new Thickness(1),
+        var tileContent = new Grid { ClipToBounds = true };
+        tileContent.Children.Add(row);
+        tileLayers.Children.Add(tileContent);
+        double restingOpacity = remove is null ? .75 : 1;
+        var fileFrame = new Border { Child = tileLayers, BorderThickness = new Thickness(1), Opacity = restingOpacity,
             CornerRadius = new CornerRadius(8), Margin = new Thickness(0,0,0,10) };
         fileDropFrames[fileFrame] = file;
         fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
@@ -1319,79 +1344,54 @@ internal sealed class HybridPairingWindow : Window
         menu.Opened += (_,_) => paste.IsEnabled = copied is not null && copied != file;
         menu.Items.Add(copy); menu.Items.Add(paste); row.ContextMenu = menu;
         bool dragArmed = false;
-        fileFrame.PreviewMouseLeftButtonDown += (_, e) =>
+        fileFrame.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
         {
-            if (e.OriginalSource is DependencyObject d && FindButton(d)) return;
+            if (analysisCancellation is not null || (e.OriginalSource is DependencyObject d && FindButton(d))) return;
             dragOrigin = e.GetPosition(this);
             dragArmed = Mouse.Capture(fileFrame, CaptureMode.Element);
-        };
-        fileFrame.PreviewMouseMove += (_, e) =>
+        }), true);
+        void FinishDrag()
         {
-            if (e.LeftButton != MouseButtonState.Pressed)
+            dragArmed = false;
+            if (dragging == file)
             {
-                dragArmed = false;
-                if (Mouse.Captured == fileFrame) Mouse.Capture(null);
-                return;
+                dragging = null;
+                dragRemove = null;
+                ClearDropHint();
+                HideDragPreview();
+                fileFrame.Opacity = restingOpacity;
+                fileFrame.ClearValue(CursorProperty);
             }
-            if (!dragArmed || dragging is not null) return;
+            if (Mouse.Captured == fileFrame) Mouse.Capture(null);
+        }
+        fileFrame.AddHandler(Mouse.PreviewMouseMoveEvent, new MouseEventHandler((_, e) =>
+        {
+            if (!dragArmed) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { FinishDrag(); return; }
             var point = e.GetPosition(this);
-            if (Math.Abs(point.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(point.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-            dragArmed = false;
-            if (Mouse.Captured == fileFrame) Mouse.Capture(null);
-            dragging = file;
-            AnimateCardHover(false);
-            ShowDragPreview(file);
-            fileFrame.Opacity = .35;
-            GiveFeedbackEventHandler feedback = (_, _) => MoveDragPreview();
-            fileFrame.GiveFeedback += feedback;
-            try
+            if (dragging is null)
             {
-                using var wheel = new DragWheelHook(pairScroll);
-                DragDrop.DoDragDrop(fileFrame, file.Path, DragDropEffects.Move);
-            }
-            finally
-            {
-                fileFrame.GiveFeedback -= feedback;
-                ClearDropHint(); HideDragPreview(); fileFrame.Opacity = 1;
-                fileFrame.BorderThickness = new Thickness(1);
-                fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
-                dragging = null; row.Background = DdvtPalette.Get("ClearSurface");
-            }
-        };
-        fileFrame.PreviewMouseLeftButtonUp += (_, _) =>
-        {
-            dragArmed = false;
-            if (Mouse.Captured == fileFrame) Mouse.Capture(null);
-        };
-        fileFrame.LostMouseCapture += (_, _) => dragArmed = false;
-        fileFrame.DragOver += (_,e) =>
-        {
-            bool valid = dragging is { } dragged && (remove is null
-                ? !loose.Contains(dragged)
-                : dragged != file && CanSwap(dragged, file));
-            e.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
-            if (valid) { fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark"); fileFrame.BorderThickness = new Thickness(1); }
-            else { fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark"); fileFrame.BorderThickness = new Thickness(1); }
-            e.Handled = true;
-        };
-        fileFrame.DragLeave += (_,_) => { fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark"); fileFrame.BorderThickness = new Thickness(1); };
-        fileFrame.Drop += (_,e) =>
-        {
-            fileFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
-            fileFrame.BorderThickness = new Thickness(1);
-            if (dragging is { } dragged)
-            {
-                if (remove is null && !loose.Contains(dragged))
-                {
-                    var pair = pairs.FirstOrDefault(p => p.Source == dragged || p.Donor == dragged);
-                    if (pair is not null) Remove(pair, pair.Source == dragged);
-                }
-                else if (remove is not null && dragged != file && CanSwap(dragged, file)) Swap(dragged, file);
-            }
-            e.Handled = true;
-        };
+                if (Math.Abs(point.X - dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                    Math.Abs(point.Y - dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                dragging = file;
+                dragRemove = remove;
+                AnimateCardHover(false);
+                ShowDragPreview(fileFrame);
 
+            }
+            MoveDragPreview();
+            fileFrame.Cursor = TileDestination(point, true) is null ? Cursors.No : Cursors.Hand;
+            e.Handled = true;
+        }), true);
+        fileFrame.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, e) =>
+        {
+            if (!dragArmed) return;
+            var action = dragging == file ? TileDestination(e.GetPosition(this), false) : null;
+            FinishDrag();
+            e.Handled = true;
+            action?.Invoke();
+        }), true);
+        fileFrame.LostMouseCapture += (_, _) => { if (dragArmed) FinishDrag(); };
         return fileFrame;
     }
     private static bool FindButton(DependencyObject? node)
@@ -1411,11 +1411,13 @@ internal sealed class HybridPairingWindow : Window
         }
         return false;
     }
+
     private void Remove(HybridPair pair, bool source)
     {
         var file = source ? pair.Source : pair.Donor;
         if (file is null) return;
         loose.Add(file);
+        pair.IsManual = true;
         if (source)
         {
             if (pair.Donor is { } remaining)
@@ -1468,7 +1470,7 @@ internal sealed class HybridPairingWindow : Window
             var donor = p.Donor is null ? null : Replace(p.Donor);
             if (source == p.Source && donor == p.Donor) continue;
             p.Source = source; p.Donor = donor;
-            p.Reason = T("Manual assignment"); ClearAnalysis(p);
+            p.IsManual = true; p.Reason = T("Manual assignment"); ClearAnalysis(p);
         }
         for (int i=0;i<loose.Count;i++) loose[i] = Replace(loose[i]);
         notice.Children.Clear(); Render();

@@ -18,10 +18,10 @@ internal sealed class AboutWindow : Window
         Owner = owner;
         Title = DdvtWindowTitle.Brand;
         Icon = owner.Icon;
-        Width = Math.Min(700, SystemParameters.WorkArea.Width * .9);
-        Height = Math.Min(700, SystemParameters.WorkArea.Height * .9);
-        MinWidth = 440;
-        MinHeight = 360;
+        Width = MinWidth = MaxWidth = 580;
+        Height = MinHeight = MaxHeight = 620;
+        ResizeMode = ResizeMode.NoResize;
+        SizeToContent = SizeToContent.Manual;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "Bg");
         SetResourceReference(ForegroundProperty, "TextMain");
@@ -88,13 +88,10 @@ internal sealed class AboutWindow : Window
             new KeyValuePair<string, string>(T("Settings file"), Path.Combine(Core.Settings.AppSettings.ExecutableDirectory, "DDVT-Toolset.settings"))
         });
         var changelog = AddSection(body, T("Changelog"));
-        string changelogPath = Path.Combine(Core.Settings.AppSettings.ExecutableDirectory, "tools", "changelog.txt");
-        string changelogText;
-        try { changelogText = File.ReadAllText(changelogPath); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { changelogText = T("Changelog unavailable."); }
-        changelog.Children.Add(new TextBlock { Text = changelogText, TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0) });
+        var showChangelog = new Button { Content = T("Changelog"), HorizontalAlignment = HorizontalAlignment.Left,
+            MinWidth = 110, Height = 40, Margin = new Thickness(5) };
+        showChangelog.Click += (_, _) => new ChangelogWindow(this).ShowDialog();
+        changelog.Children.Add(showChangelog);
         Content = root;
     }
 

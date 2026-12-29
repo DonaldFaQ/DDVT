@@ -19,6 +19,10 @@ public sealed class RpuAnalyzer
     public const int CacheSchemaVersion = 4;
     public const string CacheKey = "DolbyVision.RpuAnalysis";
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<MediaFileIdentity, RpuAnalysis> SessionReports = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<MediaFileIdentity, SemaphoreSlim> SessionGates = new();
+    private static readonly MediaFileIdentityProvider Identity = new();
+
     private readonly ToolLocator _tools;
     private readonly ProcessRunner _processes;
     private readonly SharedAnalysisService? _sharedAnalysis;
@@ -31,10 +35,21 @@ public sealed class RpuAnalyzer
         _sharedAnalysis = sharedAnalysis;
     }
 
-    public Task<RpuAnalysis> AnalyzeAsync(string rpuPath, CancellationToken cancellationToken = default, bool trackActivity = true)
+    public async Task<RpuAnalysis> AnalyzeAsync(string rpuPath, CancellationToken cancellationToken = default, bool trackActivity = true)
     {
         ValidateRpuFile(rpuPath);
-        return AnalyzeCoreAsync(Path.GetFullPath(rpuPath), cancellationToken, trackActivity);
+        var identity = await Identity.CreateAsync(rpuPath, cancellationToken);
+        if (SessionReports.TryGetValue(identity, out var cached)) return cached;
+        var gate = SessionGates.GetOrAdd(identity, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (SessionReports.TryGetValue(identity, out cached)) return cached;
+            var result = await AnalyzeCoreAsync(identity.FullPath, cancellationToken, trackActivity);
+            if (identity == await Identity.CreateAsync(rpuPath, cancellationToken)) SessionReports[identity] = result;
+            return result;
+        }
+        finally { gate.Release(); }
     }
 
     public async Task<(RpuAnalysis Analysis, AnalysisCacheState CacheState)> AnalyzeCachedAsync(
@@ -42,11 +57,11 @@ public sealed class RpuAnalyzer
     {
         ValidateRpuFile(rpuPath);
         if (_sharedAnalysis is null)
-            return (await AnalyzeCoreAsync(Path.GetFullPath(rpuPath), cancellationToken), AnalysisCacheState.Miss);
+            return (await AnalyzeAsync(rpuPath, cancellationToken), AnalysisCacheState.Miss);
 
         return await _sharedAnalysis.GetOrAnalyzeAsync(
             rpuPath, CacheKey, CacheSchemaVersion,
-            ct => AnalyzeCoreAsync(Path.GetFullPath(rpuPath), ct), cancellationToken);
+            ct => AnalyzeAsync(rpuPath, ct), cancellationToken);
     }
 
     private async Task<RpuAnalysis> AnalyzeCoreAsync(string rpuPath, CancellationToken cancellationToken, bool trackActivity = true)

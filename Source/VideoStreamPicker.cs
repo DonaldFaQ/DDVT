@@ -8,21 +8,21 @@ internal sealed class VideoStreamPicker : Window
 {
     internal int? SelectedIndex { get; private set; }
 
-    internal VideoStreamPicker(Window owner, VideoAnalysisResult video, IReadOnlySet<int>? rpuStreams = null)
+    internal VideoStreamPicker(Window owner, VideoAnalysisResult video, IReadOnlySet<int>? rpuStreams = null, bool playlist = false)
     {
         Owner = owner;
         Title = T("Select video stream");
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.Height;
-        Width = 560;
+        AdaptiveWindowSizing.InitializeDialog(this);
         ShowInTaskbar = false;
         Background = DdvtPalette.Get("Bg");
         Foreground = DdvtPalette.Get("TextMain");
         var root = new StackPanel { Margin = new Thickness(22) };
         root.Children.Add(new TextBlock { Text = T("Select video stream"), FontSize = 21,
             FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
-        root.Children.Add(new TextBlock { Text = rpuStreams is null ? T("Select the video stream to render in the L5 editor.") :
+        root.Children.Add(new TextBlock { Text = playlist ? T("Select the video stream to use for this playlist.") : rpuStreams is null ? T("Select the video stream to render in the L5 editor.") :
             T("Select the video stream containing the RPU to read."),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
         var list = new ListBox { MaxHeight = 340, MinHeight = 80, Margin = new Thickness(0, 0, 0, 10) };

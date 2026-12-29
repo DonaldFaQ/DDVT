@@ -11,7 +11,7 @@ namespace DDVT.Toolset;
 public partial class MainWindow
 {
     private CancellationTokenSource? _operationCancellation;
-    private readonly Dictionary<UIElement, double> _temporarilyDisabledInputs = [];
+    private readonly Dictionary<UIElement, (bool Enabled, double Opacity)> _temporarilyDisabledInputs = [];
     private bool _sourceChangesLocked;
 
     private void SetProcessingInteractionLock(bool locked)
@@ -19,10 +19,10 @@ public partial class MainWindow
         _sourceChangesLocked = locked;
         if (!locked)
         {
-            foreach (var (input, opacity) in _temporarilyDisabledInputs)
+            foreach (var (input, state) in _temporarilyDisabledInputs)
             {
-                input.SetCurrentValue(UIElement.IsEnabledProperty, true);
-                input.SetCurrentValue(UIElement.OpacityProperty, opacity);
+                if (state.Enabled) input.SetCurrentValue(UIElement.IsEnabledProperty, true);
+                input.SetCurrentValue(UIElement.OpacityProperty, state.Opacity);
             }
             _temporarilyDisabledInputs.Clear();
             return;
@@ -40,28 +40,43 @@ public partial class MainWindow
         }
         FindFrames(ModuleScroll);
         visited.Clear();
+        void DimInput(UIElement input)
+        {
+            if (!_temporarilyDisabledInputs.TryAdd(input, (input.IsEnabled, input.Opacity))) return;
+            if (input.IsEnabled) input.SetCurrentValue(UIElement.IsEnabledProperty, false);
+            input.SetCurrentValue(UIElement.OpacityProperty, input.Opacity * 0.55);
+        }
         void LockFields(DependencyObject node)
         {
             if (!visited.Add(node)) return;
-            if (node is System.Windows.Controls.TextBox input && input.IsEnabled)
+            if (node is UIElement input && input is TextBox or Button)
             {
-                _temporarilyDisabledInputs[input] = input.Opacity;
-                input.SetCurrentValue(UIElement.IsEnabledProperty, false);
-                input.SetCurrentValue(UIElement.OpacityProperty, input.Opacity * 0.55);
+                DimInput(input);
                 return;
             }
             foreach (object child in LogicalTreeHelper.GetChildren(node))
                 if (child is DependencyObject dependency) LockFields(dependency);
         }
         foreach (var frame in frames) LockFields(frame);
-        // Source pickers can change a path even when its text field is disabled.
+        // Pickers and reset buttons can sit beside, rather than inside, an
+        // outlined input grid. They must not change a source during processing.
+        void LockResetButtons(DependencyObject node)
+        {
+            if (node is FileResetButton reset) DimInput(reset);
+            foreach (object child in LogicalTreeHelper.GetChildren(node))
+                if (child is DependencyObject dependency) LockResetButtons(dependency);
+        }
+        LockResetButtons(ModuleScroll);
+        LockResetButtons(HomeSourceFileResetButton);
+        LockResetButtons(ModuleSourceFileResetButton);
         foreach (var picker in new UIElement[] { HomeBrowseButton, BrowseButton, HybridBrowse,
             HybridBrowseFolder, BrowseRemoverFolder, BrowseRpuButton, BrowseHdrButton,
-            GenSceneBrowse, InjectorCustomBrowse })
+            GenSceneBrowse, InjectorCustomBrowse, BrowseOutputButton, HybridSourceFolder,
+            HybridBrowseOutput, HybridOutputFolder, GenTrimBrowse, GenOriginalBrowse,
+            GenOutputBrowse, GenOutputFolder, HdrLabOutputBrowse, HdrLabOutputFolder,
+            ClearButton, HybridReset, InjectorResetButton, MediaInfoResetButton })
         {
-            if (!picker.IsEnabled) continue;
-            _temporarilyDisabledInputs[picker] = picker.Opacity;
-            picker.SetCurrentValue(UIElement.IsEnabledProperty, false);
+            DimInput(picker);
         }
     }
     private bool CheckOperationSpace(IEnumerable<string> outputs, params string?[] inputs) =>
@@ -135,7 +150,7 @@ public partial class MainWindow
         var blocks = new[] { DolbyVisionProfile5Notice, ActiveAreaMismatchNotice,
             ActiveAreaTopLabel, ActiveAreaBottomLabel, ActiveAreaLeftLabel, ActiveAreaRightLabel,
             SceneCutStatusTitle, SceneCutStatusDetails,
-            VideoStageLabel, RpuStageLabel, WorkflowInfoText, GlobalStatus, ModuleStatus };
+            WorkflowInfoText, GlobalStatus, ModuleStatus };
         var values = blocks.Select(b => (Block: b, b.Text, b.Foreground, b.Visibility)).ToArray();
         var inlines = AnalysisDetectionStatus.Inlines.ToArray();
         var detectionBrush = AnalysisDetectionStatus.Foreground;
@@ -186,7 +201,8 @@ public partial class MainWindow
         _operationCancellation = source;
         CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
         ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
-        CancelOperationButton.Content = "■  " + T("Cancel");
+        CancelOperationButton.Content = "■";
+        CancelOperationButton.ToolTip = T("Cancel");
         CancelOperationButton.Visibility = Visibility.Visible;
         CancelOperationButton.IsEnabled = true;
         SetProcessingInteractionLock(true);

@@ -9,6 +9,68 @@ namespace DDVT.Toolset;
 public partial class MainWindow
 {
     private string? _hybridPairKey, _hybridPairingKey, _hybridDismissedKey, _hybridPulseFilesKey;
+    private string? _hybridFolderSnapshot;
+    private readonly Dictionary<string, List<HybridPair>> _hybridSessionAssignments = new(StringComparer.OrdinalIgnoreCase);
+
+    private List<HybridPair> RefreshHybridAssignments(List<HybridPairFile> files, string key)
+    {
+        if (!_hybridSessionAssignments.TryGetValue(key, out var saved))
+            return CreateHybridPairs(files);
+
+        var available = files.ToDictionary(f => f.Path, StringComparer.OrdinalIgnoreCase);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<HybridPair>();
+        // Reserve explicitly assigned files before generating new automatic pairs.
+        foreach (var old in saved.Where(p => p.IsManual || p.SourceMissing))
+        {
+            if (!available.TryGetValue(old.Source.Path, out var source) || used.Contains(source.Path)) continue;
+            HybridPairFile? donor = null;
+            if (old.Donor is not null && (!available.TryGetValue(old.Donor.Path, out donor) || used.Contains(donor.Path) ||
+                string.Equals(source.Path, donor.Path, StringComparison.OrdinalIgnoreCase))) continue;
+            var pair = old.Copy();
+            pair.Source = source;
+            pair.Donor = donor;
+            result.Add(pair);
+            used.Add(source.Path);
+            if (donor is not null) used.Add(donor.Path);
+        }
+        foreach (var automatic in CreateHybridPairs(files.Where(f => !used.Contains(f.Path)).ToList()))
+        {
+            var previous = saved.FirstOrDefault(p => string.Equals(p.Source.Path, automatic.Source.Path, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(p.Donor?.Path, automatic.Donor?.Path, StringComparison.OrdinalIgnoreCase));
+            if (previous is null) result.Add(automatic);
+            else
+            {
+                var pair = previous.Copy();
+                pair.Source = automatic.Source;
+                pair.Donor = automatic.Donor;
+                pair.Reason = automatic.Reason;
+                result.Add(pair);
+            }
+        }
+        return result;
+    }
+
+    private void InvalidateHybridFolderAssignments()
+    {
+        _hybridPairKey = _hybridDismissedKey = _hybridPulseFilesKey = null;
+        _hybridFolderSnapshot = null;
+        _hybridPairDraft = [];
+        _hybridPairFiles = [];
+    }
+
+    private static string CaptureHybridFolderSnapshot(string source, string metadata)
+    {
+        // Read the directory on each selection. Include file identity hints so replacements
+        // at the same path also invalidate the old assignment.
+        return string.Join("\n", new[] { source, metadata }.SelectMany(HybridVideos)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+            .Select(path =>
+            {
+                var file = new FileInfo(path);
+                return path.ToUpperInvariant() + "|" + file.Length + "|" + file.LastWriteTimeUtc.Ticks;
+            }));
+    }
     private List<HybridPair> _hybridPairDraft = [];
     private List<HybridPairFile> _hybridPairFiles = [];
     private static bool IsHybridBatchInput(string path) => Directory.Exists(path) || IsHybridVideoFile(path);
@@ -24,6 +86,19 @@ public partial class MainWindow
     {
         if (!IsInitialized || _activeOperationCount > 0 || _currentModule != "Hybrid" || _hybridPairingKey is not null || HybridInputKindsConflict) return;
         if (!HybridTwoFolders) { await OpenHybridSinglePairAsync(); return; }
+        string snapshot;
+        try { snapshot = CaptureHybridFolderSnapshot(InputPath.Text.Trim(), HybridSource.Text.Trim()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            InvalidateHybridFolderAssignments();
+            ToolMessageDialog.Show(this, ex.Message, T("Hybrid"), ToolMessageKind.Error);
+            return;
+        }
+        if (_hybridFolderSnapshot != snapshot)
+        {
+            InvalidateHybridFolderAssignments();
+            _hybridFolderSnapshot = snapshot;
+        }
         string key = HybridFolderKey;
         if (!reopen && (_hybridPairKey == key || _hybridDismissedKey == key)) return;
         _hybridPairingKey = key;
@@ -66,7 +141,7 @@ public partial class MainWindow
                 _hybridPulseFilesKey = key;
                 _hybridPairFiles = files;
                 UpdateHybridPairButtonPulse();
-                _hybridPairDraft = CreateHybridPairs(files);
+                _hybridPairDraft = RefreshHybridAssignments(files, key);
             }
             var window = new HybridPairingWindow(this, _hybridPairDraft, _hybridPairFiles, AnalyzeHybridPairAsync, CreateHybridPairs(_hybridPairFiles));
             if (await window.ShowForResultAsync() && HybridFolderKey == key)
@@ -74,6 +149,7 @@ public partial class MainWindow
                 _hybridPairDraft = window.Result.Select(p => p.Copy()).ToList();
                 _hybridDismissedKey = null;
                 _hybridPairKey = key;
+                _hybridSessionAssignments[key] = _hybridPairDraft.Select(p => p.Copy()).ToList();
                 RefreshHybridPairList();
                 UpdateHybridOutput();
                 ScheduleHybridAnalysis(true);
@@ -105,7 +181,7 @@ public partial class MainWindow
         RpuProgressBar.Value = 0;
         RpuProgressBar.Visibility = StatusProgressPanel.Visibility = Visibility.Collapsed;
         StatusProgressText.Text = RpuProgressText.Text = string.Empty;
-        RpuProgressText.Visibility = AnalysisStagesPanel.Visibility = Visibility.Collapsed;
+        RpuProgressText.Visibility = Visibility.Collapsed;
         SetMediaInfoProgressBadge(T("● Ready"));
         QueueIdleBadge();
     }
@@ -294,7 +370,8 @@ public partial class MainWindow
                 output, cancellationToken: ct, singleVideo: rpuCarrier.Video.VideoCount == "1");
         }
         var resultCuts = await new SceneCutAnalyzer(tools, runner).AnalyzeAsync(source.Path, source.Video, token,
-            progress: value => progress(value, null, null), provideRpu: cuts is null ? ProvideRpu : null, suppliedCuts: cuts);
+            progress: value => progress(value, null, null), provideRpu: cuts is null ? ProvideRpu : null, suppliedCuts: cuts,
+            metadataSource: (rpuCarrier ?? hdrCarrier)?.Path);
         token.ThrowIfCancellationRequested();
         pair.SceneDelay = resultCuts.Delay;
         pair.ScannedDelay = resultCuts.Delay;

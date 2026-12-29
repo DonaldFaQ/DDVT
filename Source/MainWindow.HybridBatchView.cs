@@ -15,7 +15,7 @@ public partial class MainWindow
 
     private static void ColorBatchBadge(Border frame, TextBlock text, string state)
     {
-        DdvtSharpBadge.Apply(frame);
+        DdvtSharpBadge.ApplyBatchInfo(frame);
         if (state == "cancelled")
         {
             text.SetResourceReference(TextBlock.ForegroundProperty, "CancelText");
@@ -30,6 +30,13 @@ public partial class MainWindow
             frame.SetResourceReference(Border.BackgroundProperty, "ThemeBrush_092638");
             return;
         }
+        if (state == "duplicate")
+        {
+            text.SetResourceReference(TextBlock.ForegroundProperty, "LogYellow");
+            frame.SetResourceReference(Border.BorderBrushProperty, "HybridSkippedBorder");
+            frame.SetResourceReference(Border.BackgroundProperty, "HybridSkippedBackground");
+            return;
+        }
         if (state == "skipped")
         {
             text.SetResourceReference(TextBlock.ForegroundProperty, "HybridSkippedText");
@@ -37,8 +44,8 @@ public partial class MainWindow
             frame.SetResourceReference(Border.BackgroundProperty, "HybridSkippedBackground");
             return;
         }
-        bool warning = state == "warning";
-        if (state is "idle" or "completed")
+        bool warning = state is "warning" or "invalid";
+        if (state is "idle" or "completed" or "valid")
         {
             text.SetResourceReference(TextBlock.ForegroundProperty, "SuccessText");
             frame.SetResourceReference(Border.BorderBrushProperty, "SuccessBorder");
@@ -73,6 +80,7 @@ public partial class MainWindow
         if (processing) UpdateHybridOverallProgress(0, pairs.Length);
         var checks = new List<CheckBox>();
         var frames = new List<Border>();
+        var rowPairs = new List<HybridPair?>();
         if (HybridBatchInfoRow.Children.Count == 1)
         {
             var icon = InfoVectorBadge.InfoIcon((System.Windows.Media.Brush)FindResource("SuccessText"));
@@ -88,13 +96,26 @@ public partial class MainWindow
         void RefreshSelection()
         {
             updating = true;
+            var duplicates = HybridTwoFolders ? HybridDuplicatePairSources(pairs) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int selected = 0;
             for (int n = 0; n < pairs.Length; n++)
             {
-                bool enabled = !_hybridBatchExcluded.Contains(pairs[n].Source);
+                bool duplicate = duplicates.Contains(pairs[n].Source);
+                bool enabled = !duplicate && !_hybridBatchExcluded.Contains(pairs[n].Source);
                 if (enabled) selected++;
-                if (n < checks.Count) checks[n].IsChecked = enabled;
-                if (n < frames.Count) frames[n].Opacity = enabled ? 1.0 : 0.48;
+                if (n < checks.Count)
+                {
+                    checks[n].IsEnabled = !duplicate;
+                    checks[n].IsChecked = enabled;
+                }
+                if (n < frames.Count) frames[n].Opacity = enabled || duplicate ? 1.0 : 0.48;
+                if (n < hybridBatchBadges.Count && n < rowPairs.Count && rowPairs[n] is HybridPair pair)
+                {
+                    var badge = hybridBatchBadges[n];
+                    var badgeFrame = (Border)badge.Parent;
+                    badge.Text = duplicate ? "! " + T("Duplicate name") : pair.IsValid ? "✓ " + T("Valid") : "⚠ " + T("Invalid");
+                    ColorBatchBadge(badgeFrame, badge, duplicate ? "duplicate" : pair.IsValid ? "valid" : "invalid");
+                }
             }
             all.IsChecked = selected == pairs.Length;
             countHost.Text = T("Selected {0} / {1}", selected, pairs.Length);
@@ -109,8 +130,10 @@ public partial class MainWindow
             void SelectAll(bool selected)
             {
                 if (updating) return;
+                var duplicates = HybridTwoFolders ? HybridDuplicatePairSources(pairs) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var pair in pairs)
-                    if (selected) _hybridBatchExcluded.Remove(pair.Source);
+                    if (duplicates.Contains(pair.Source)) continue;
+                    else if (selected) _hybridBatchExcluded.Remove(pair.Source);
                     else _hybridBatchExcluded.Add(pair.Source);
                 RefreshSelection();
                 UpdateHybridAvailability();
@@ -133,7 +156,17 @@ public partial class MainWindow
             var title = new TextBlock { Text = Path.GetFileNameWithoutExtension(pairs[i].Source), ToolTip = pairs[i].Source,
                 FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis };
-            title.SetResourceReference(TextBlock.ForegroundProperty, "TextMain");
+            var titlePair = _hybridPairDraft.FirstOrDefault(p => string.Equals(p.Source.Path, pairs[i].Source, StringComparison.OrdinalIgnoreCase));
+            if (titlePair is not null)
+            {
+                HybridPairTitle.Update(title, titlePair);
+                if (!processing && HybridTwoFolders)
+                {
+                    HybridPairTitle.EnableRename(title, titlePair, header, () => { RefreshSelection(); UpdateHybridAvailability(); });
+                    title.FontSize = 13;
+                }
+            }
+            else title.SetResourceReference(TextBlock.ForegroundProperty, "TextMain");
             string sourcePath = pairs[i].Source;
             if (!processing)
             {
@@ -204,10 +237,16 @@ public partial class MainWindow
             names.Children.Add(notice);
             hybridPairNotices.Add(notice);
             row.Children.Add(names);
-            var badge = new TextBlock { Text = T("Waiting"), FontSize = 13, FontWeight = FontWeights.SemiBold };
-            var border = new Border { Child = badge, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(12),
+            var badge = new TextBlock { Text = T("Waiting"), FontSize = InfoBadgeMetrics.Standard.FontSize, FontWeight = FontWeights.SemiBold };
+            var border = new Border { Child = badge, Height = 26, CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-            ColorBatchBadge(border, badge, "waiting");
+            if (!processing && titlePair is not null)
+            {
+                badge.Text = titlePair.IsValid ? "✓ " + T("Valid") : "⚠ " + T("Invalid");
+                ColorBatchBadge(border, badge, titlePair.IsValid ? "valid" : "invalid");
+                if (!titlePair.IsValid) border.ToolTip = notice.Text;
+            }
+            else ColorBatchBadge(border, badge, "waiting");
             border.Margin = new Thickness(10,0,0,0);
             Grid.SetColumn(border, processing ? 1 : 2);
             header.Children.Add(border);
@@ -215,9 +254,12 @@ public partial class MainWindow
             Grid.SetRow(progress, 2); row.Children.Add(progress);
             hybridPairProgress.Add(progress);
             var frame = new Border { Child = row, Padding = new Thickness(10,5,10,5), Margin = new Thickness(5), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) };
-            frame.SetResourceReference(Border.BorderBrushProperty, "ThemeBrush_087C96");
-            frame.SetResourceReference(Border.BackgroundProperty, "ThemeBrush_071827");
+            frame.SetResourceReference(Border.BorderBrushProperty, !processing && titlePair is not null
+                ? titlePair.IsValid ? "SuccessBorder" : "WarningBorder" : "ThemeBrush_087C96");
+            frame.SetResourceReference(Border.BackgroundProperty, !processing && titlePair is not null
+                ? titlePair.IsValid ? "SuccessBackground" : "WarningBackground" : "ThemeBrush_071827");
             frames.Add(frame);
+            rowPairs.Add(titlePair);
             HybridBatchRows.Children.Add(frame);
             hybridBatchBadges.Add(badge);
             hybridBatchFrames.Add(frame);
@@ -251,7 +293,12 @@ public partial class MainWindow
         if (index < 0 || index >= hybridBatchBadges.Count) return;
         var badge = hybridBatchBadges[index];
         badge.Text = state == T("Skipped") ? "⚠ " + state : state;
-        if (index < hybridPairNotices.Count) hybridPairNotices[index].Visibility = validationRejected ? Visibility.Visible : Visibility.Collapsed;
+        if (index < hybridPairNotices.Count)
+        {
+            hybridPairNotices[index].Visibility = Visibility.Collapsed;
+            if (badge.Parent is Border statusFrame)
+                statusFrame.ToolTip = validationRejected ? hybridPairNotices[index].Text : null;
+        }
         if (state == T("Completed") || state == T("Failed") || state == T("Skipped"))
         {
             SetHybridBatchProgress(index, state == T("Completed") ? 100 : 0);

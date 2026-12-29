@@ -21,9 +21,13 @@ internal static class BluRayIsoMounts
     internal static bool CanAccess(string path) => File.Exists(path) || IsRememberedIso(path);
     internal static bool IsOwnedMountFor(string path)
     {
-        if (BluRayPlaylists.GetSelection(path) is not { } selection ||
-            !System.IO.Path.GetExtension(selection.Source).Equals(".iso", StringComparison.OrdinalIgnoreCase)) return false;
-        lock (Gate) return Mounts.TryGetValue(System.IO.Path.GetFullPath(selection.Source), out var mount) && mount.Owned;
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        string source = BluRayPlaylists.GetSelection(path)?.Source ?? path.Trim().Trim('"');
+        if (!System.IO.Path.GetExtension(source).Equals(".iso", StringComparison.OrdinalIgnoreCase)) return false;
+        string fullPath;
+        try { fullPath = System.IO.Path.GetFullPath(source); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException) { return false; }
+        lock (Gate) return Mounts.TryGetValue(fullPath, out var mount) && mount.Owned;
     }
     internal static bool IsMissingIso(string path) =>
         BluRayPlaylists.GetSelection(path) is { } selection &&

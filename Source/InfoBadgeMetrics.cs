@@ -6,6 +6,8 @@ internal sealed record InfoBadgeMetrics(double Height, double FontSize, double C
 {
 
     internal static readonly InfoBadgeMetrics Standard = new(24, 13, 4, 10, new Thickness(10, 0, 10, 0));
+    // Info Badge Batch
+    internal static readonly InfoBadgeMetrics Batch = new(24, 13, 13, 10, new Thickness(10, 0, 10, 0));
     internal static readonly InfoBadgeMetrics Small = Standard with
     {
         Height = 15,

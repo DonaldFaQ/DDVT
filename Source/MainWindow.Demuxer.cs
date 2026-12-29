@@ -34,18 +34,15 @@ public partial class MainWindow
         CancelDemux.Content = T("Cancel");
         InputPath.IsEnabled = BrowseButton.IsEnabled = ClearButton.IsEnabled = true;
         RunButton.Visibility = ClearButton.Visibility = Visibility.Visible;
-        ConfigureWorkflowFooter(T("EXTRACTION"));
+        ConfigureWorkflowFooter();
         AfterModuleSwitch(() => { _ = PrepareDemuxAsync(); });
     }
 
-    private void ConfigureWorkflowFooter(string secondStage)
+    private void ConfigureWorkflowFooter()
     {
         AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
-        VideoStageLabel.Text = T("ANALYSIS");
-        RpuStageLabel.Text = secondStage;
-        
         SetMediaInfoFooterCompleted(false);
-        AnalysisStagesPanel.Visibility = StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
+        StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
         if (string.IsNullOrWhiteSpace(InputPath.Text) && _activeOperationCount == 0) ShowIdleInputHint();
     }
 
@@ -56,16 +53,12 @@ public partial class MainWindow
         _demuxSource = null;
         ModuleDescription.Margin = new Thickness(0, 10, 0, 10);
         RunButton.IsEnabled = true;
-        VideoStageLabel.Text = T("VIDEO");
-        RpuStageLabel.Text = T("RPU");
-        
-
         if (_currentModule == "MediaInfo") RestoreMediaInfoFooter(_beforeWorkflow);
         _beforeWorkflow = null;
         if (_currentModule != "MediaInfo")
         {
             SetMediaInfoFooterCompleted(false);
-            AnalysisDetectionStatus.Visibility = AnalysisStagesPanel.Visibility = Visibility.Collapsed;
+            AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -87,7 +80,6 @@ public partial class MainWindow
         AnalysisDetectionStatus.Visibility = CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
         DolbyVisionProfile5Notice.Visibility = ActiveAreaVisualPanel.Visibility = ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed;
         SceneCutStatusPanel.Visibility = Visibility.Collapsed;
-        RestoreAnalysisStageLayout();
         SetMediaInfoProgressBadge(message);
         if (string.Equals(message, T("Check input or output"), StringComparison.Ordinal))
         {
@@ -105,7 +97,6 @@ public partial class MainWindow
         if (busy && _currentModule is ("Remover" or "MKVtoMP4") && _batchRemoval && _removalBatchList != null)
         {
             AnalysisStatusHeaderContent.Visibility = Visibility.Visible;
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = StatusProgressPanel.Visibility = Visibility.Visible;
             ReadyBadge.Visibility = Visibility.Collapsed;
             HybridOverallBadge.Visibility = Visibility.Visible;
@@ -117,7 +108,6 @@ public partial class MainWindow
         if (busy && _currentModule == "Hybrid" && HybridBatchView.Visibility == Visibility.Visible)
         {
             AnalysisStatusHeaderContent.Visibility = Visibility.Visible;
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = StatusProgressPanel.Visibility = Visibility.Visible;
             UpdateHybridOverallProgress(hybridFinishedRows.Count, hybridBatchBadges.Count);
             StatusProgressText.Text = string.Empty;
@@ -125,7 +115,10 @@ public partial class MainWindow
         }
         if (busy)
         {
-            SetAnalysisStages(stage);
+            if (_currentModule == "Remover" && _removalExport is not null)
+                ShowProcessStages("Remover", stage);
+            else
+                SetAnalysisStages(stage);
             RpuProgressBar.Visibility = StatusProgressPanel.Visibility = Visibility.Visible;
             RpuProgressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
             RpuProgressBar.IsIndeterminate = true;
@@ -134,7 +127,7 @@ public partial class MainWindow
         }
         else
         {
-            AnalysisStagesPanel.Visibility = StatusProgressPanel.Visibility = RpuProgressBar.Visibility = Visibility.Collapsed;
+            StatusProgressPanel.Visibility = RpuProgressBar.Visibility = Visibility.Collapsed;
             RpuProgressBar.IsIndeterminate = false;
             StatusProgressText.Text = string.Empty;
         }
@@ -157,7 +150,7 @@ public partial class MainWindow
             if (update.Frame is long frame)
                 ShowFfmpegFrame(frame, update.Total ?? 0);
             if (update.FfmpegStatus is { } stats) ReadyBadge.ToolTip = stats;
-            if (update.Percent is not int percent || percent < RpuProgressBar.Value) return;
+            if (update.Percent is not int percent || (!update.ToolReported && percent < RpuProgressBar.Value)) return;
             RpuProgressBar.IsIndeterminate = false;
             RpuProgressBar.Value = percent;
             StatusProgressText.Text = $"{percent} %";

@@ -61,6 +61,31 @@ internal static class VideoBitratePlot
         Render(bitrates, output, Path.GetFileName(input), readResult.FramesSeen, boundaries, durationSeconds, peakTimeSeconds);
     }
 
+    internal static async Task CreatePlaylistAsync(string ffprobe, BluRayPlotTimeline timeline, string output,
+        string title, Action<string>? progress, CancellationToken token, AnalysisDebugLog? debugLog)
+    {
+        var frames = new List<Frame>();
+        double offset = 0;
+        long index = 0;
+        foreach (var part in timeline.Parts)
+        {
+            var read = await ReadFramesAsync(ffprobe, part.Path, 0, progress, token, debugLog,
+                streamSpecifier: part.StreamIndex.ToString(CultureInfo.InvariantCulture));
+            if (read.FramesSeen != part.FrameCount || read.Frames.Count != part.FrameCount)
+                throw new InvalidDataException(T("The Blu-ray playlist metadata could not be aligned with the video frames."));
+            double firstTime = read.Frames[part.First].Time;
+            foreach (var frame in read.Frames.Skip(part.First).Take(part.End - part.First))
+                frames.Add(new Frame(offset + frame.Time - firstTime, frame.Size, index++));
+            offset += part.Duration;
+        }
+        if (frames.Count == 0 || offset <= 0) throw new InvalidDataException(T("The video is too short to create a bitrate plot."));
+        var rates = CalculateBitrates(frames, checked((int)Math.Ceiling(offset)));
+        var boundaries = FrameBoundaries(frames, rates.Count, index);
+        int peak = rates.IndexOf(rates.Max());
+        var peakFrame = frames.FirstOrDefault(f => f.Index >= boundaries[peak]);
+        Render(rates, output, title, index, boundaries, offset, peakFrame?.Time ?? 0);
+    }
+
     private static string? GetRawDemuxer(string input) => Path.GetExtension(input).ToLowerInvariant() switch
     {
         ".hevc" or ".h265" or ".265" => "hevc",
@@ -126,11 +151,11 @@ internal static class VideoBitratePlot
     }
 
     private static async Task<FrameReadResult> ReadFramesAsync(string executable, string input, int duration, Action<string>? progress,
-        CancellationToken token, AnalysisDebugLog? debugLog, string? rawDemuxer = null, double rawFrameRate = 0)
+        CancellationToken token, AnalysisDebugLog? debugLog, string? rawDemuxer = null, double rawFrameRate = 0, string streamSpecifier = "V")
     {
         var args = new List<string> { "-hide_banner", "-loglevel", "panic" };
         if (rawDemuxer is not null) args.AddRange(new[] { "-f", rawDemuxer });
-        args.AddRange(new[] { "-select_streams", "V", "-threads", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), "-print_format", "xml", "-show_entries", "frame=pict_type,pkt_pts_time,best_effort_timestamp_time,pkt_size", input });
+        args.AddRange(new[] { "-select_streams", streamSpecifier, "-threads", Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), "-print_format", "xml", "-show_entries", "frame=pict_type,pkt_pts_time,best_effort_timestamp_time,pkt_size", input });
         debugLog?.Write("Process started", FormatCommand(executable, args));
         ToolConsoleLog.Command(executable, args);
         var watch = Stopwatch.StartNew();

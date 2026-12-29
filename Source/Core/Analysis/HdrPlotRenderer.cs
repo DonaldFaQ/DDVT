@@ -21,7 +21,9 @@ internal static class HdrPlotRenderer
             const int width = 3000, height = 1200;
             const double left = 120, right = 2937, top = 162, bottom = 1110;
             var frames = measurements.Frames;
-            double peak = frames.Max(f => f.Peak);
+            bool pixelPeak = DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotPixelPeak;
+            bool legacy = DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotLegacyComparison;
+            double peak = legacy ? frames.Max(f => Math.Max(f.LegacyAverage, f.Average)) : pixelPeak ? frames.Max(f => Math.Max(f.Peak, f.Average)) : frames.Max(f => f.Average);
             double ceiling = Levels.FirstOrDefault(v => v >= Math.Max(0.01, peak));
             if (ceiling == 0) ceiling = 10000;
             double floor = Math.Min(0.008, ceiling / 2);
@@ -30,8 +32,8 @@ internal static class HdrPlotRenderer
                 / (highLog - lowLog) * (bottom - top);
             double X(double index) => left + index / Math.Max(1, frames.Count - 1) * (right - left);
             var blue = ColorThemes.PlotBrush("PlotBlue");
-            var purple = ColorThemes.PlotBrush("PlotPurple");
             var blueLine = new Pen(ColorThemes.PlotBrush("PlotBlueLine"), 1);
+            var purple = ColorThemes.PlotBrush("PlotPurple");
             var purpleLine = new Pen(ColorThemes.PlotBrush("PlotPurpleLine"), 1);
             var grid = new Pen(ColorThemes.PlotBrush("PlotHdrGrid"), 0.7);
             var axis = new Pen(ColorThemes.PlotBrush("PlotHdrAxis"), 1);
@@ -44,19 +46,20 @@ internal static class HdrPlotRenderer
                 d.DrawRectangle(ColorThemes.PlotBrush("PlotPaper"), null, new Rect(0,0,width,height));
                 // Bound geometry size while retaining peaks for long videos.
                 int points = Math.Min(frames.Count, 6000);
-                (double x, double peak, double avg, double min)[] reduced = new (double,double,double,double)[points];
+                (double x, double peak, double avg, double min, double legacy)[] reduced = new (double,double,double,double,double)[points];
                 for (int i = 0; i < points; i++)
                 {
                     int a = (int)((long)i * frames.Count / points);
                     int b = (int)((long)(i+1) * frames.Count / points);
-                    double p = 0, avg = 0, min = double.MaxValue;
+                    double p = 0, avg = 0, old = 0, min = double.MaxValue;
                     for (int j = a; j < b; j++)
                     {
                         p = Math.Max(p, frames[j].Peak);
                         avg += frames[j].Average;
+                        if (legacy) old += frames[j].LegacyAverage;
                         min = Math.Min(min, frames[j].Minimum);
                     }
-                    reduced[i] = (X(a), p, avg / (b-a), min);
+                    reduced[i] = (X(a), p, avg / (b-a), min, old / (b-a));
                 }
                 void Area(Func<int, double> value, Brush fill, Pen line)
                 {
@@ -79,16 +82,9 @@ internal static class HdrPlotRenderer
                     }
                     path.Freeze(); d.DrawGeometry(null, line, path);
                 }
-                Area(i => reduced[i].peak, blue, blueLine);
+                if (legacy) Area(i => reduced[i].legacy, blue, blueLine);
+                if (pixelPeak) Area(i => reduced[i].peak, blue, blueLine);
                 Area(i => reduced[i].avg, purple, purpleLine);
-                var minimum = new StreamGeometry();
-                using (var c = minimum.Open())
-                {
-                    c.BeginFigure(new Point(left,Y(reduced[0].min)), false, false);
-                    for (int i=1; i<points; i++) c.LineTo(new Point(reduced[i].x,Y(reduced[i].min)), true, false);
-                    c.LineTo(new Point(right,Y(reduced[points-1].min)), true, false);
-                }
-                minimum.Freeze(); d.DrawGeometry(null, axis, minimum);
                 foreach (double n in Levels.Where(v => v >= floor && v <= ceiling))
                 {
                     double y = Y(n);
@@ -114,20 +110,26 @@ internal static class HdrPlotRenderer
                 d.PushTransform(new RotateTransform(-90, 45, (top+bottom)/2));
                 d.DrawText(nits,new Point(45-nits.Width/2,(top+bottom)/2-nits.Height/2));
                 d.Pop();
-                double avgPeak = frames.Average(f => f.Peak), maxAvg = frames.Max(f => f.Average);
-                double maxMin = frames.Max(f => f.Minimum);
-                string N(double n) => n.ToString("0.######",CultureInfo.InvariantCulture);
-                string[] legend = [
-                    "Maximum (MaxCLL: " + peak.ToString("F2",CultureInfo.InvariantCulture) + " nits, avg: " + avgPeak.ToString("F2",CultureInfo.InvariantCulture) + " nits)",
-                    "Average (MaxFALL: " + maxAvg.ToString("F2",CultureInfo.InvariantCulture) + " nits)",
-                    "Minimum (max: " + N(maxMin) + " nits)" ];
+                double mean = frames.Average(f => f.Average), maxAvg = frames.Max(f => f.Average);
+                string metric = measurements.Backend == HdrAnalysisBackend.CmAnalyze
+                    ? "HDR10 BDA frame average" : "Frame average luminance";
+                string[] legend = legacy ?
+                [
+                    "MaxRGB frame average (max: " + frames.Max(f => f.LegacyAverage).ToString("F2", CultureInfo.InvariantCulture) + " nits, mean: " + frames.Average(f => f.LegacyAverage).ToString("F2", CultureInfo.InvariantCulture) + " nits)",
+                    metric + " (peak: " + maxAvg.ToString("F2", CultureInfo.InvariantCulture) + " nits, mean: " + mean.ToString("F2", CultureInfo.InvariantCulture) + " nits)"
+                ] : pixelPeak ?
+                [
+                    "Pixel peak luminance (max: " + frames.Max(f => f.Peak).ToString("F2", CultureInfo.InvariantCulture) + " nits)",
+                    metric + " (peak: " + maxAvg.ToString("F2", CultureInfo.InvariantCulture) + " nits, mean: " + mean.ToString("F2", CultureInfo.InvariantCulture) + " nits)"
+                ] :
+                [metric + " (peak: " + maxAvg.ToString("F2", CultureInfo.InvariantCulture) + " nits, mean: " + mean.ToString("F2", CultureInfo.InvariantCulture) + " nits)"];
                 double legendWidth = legend.Max(l => Text(l).Width) + 52;
-                double ly = bottom - 104;
-                d.DrawRectangle(ColorThemes.PlotBrush("PlotPaper"),axis,new Rect(left+5,ly,legendWidth,100));
-                Pen[] pens = [blueLine,purpleLine,axis];
+                double ly = bottom - 36 * legend.Length;
+                d.DrawRectangle(ColorThemes.PlotBrush("PlotPaper"), axis, new Rect(left+5,ly,legendWidth,36 * legend.Length - 4));
                 for (int i=0; i<legend.Length; i++)
                 {
-                    d.DrawLine(pens[i],new Point(left+15,ly+19+i*29),new Point(left+34,ly+19+i*29));
+                    var pen = (pixelPeak || legacy) && i == 0 ? blueLine : purpleLine;
+                    d.DrawLine(pen,new Point(left+15,ly+19+i*29),new Point(left+34,ly+19+i*29));
                     d.DrawText(Text(legend[i]),new Point(left+43,ly+6+i*29));
                 }
             }
@@ -142,6 +144,7 @@ internal static class HdrPlotRenderer
         if ((Core.Settings.AppSettings.LoadModule("Options")["PlotDesign"]?.ToString() ?? "DDVT") == "DDVT")
             await PlotHeaderRenderer.RenderAsync(intermediate, output, title, PlotText.Format("HDR Plot"), details, token, statistics, measuredFrames: true);
         else
-            await PlotHeaderRenderer.RenderCenteredTitleAsync(intermediate, output, title, PlotText.Format("HDR Plot"), token);
+            await PlotHeaderRenderer.RenderCenteredTitleAsync(intermediate, output, title, PlotText.Format("HDR Plot"), token,
+                headerNote: PlotText.Format("Analysis tool: {0}", measurements.BackendLabel));
     }
 }

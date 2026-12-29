@@ -114,8 +114,11 @@ public static class PlotHeaderRenderer
                             for (int i = 0; i < lines.Count; i++)
                                 drawing.DrawText(Text(lines[i], 20, false, 350), new Point(x, 29 + i * 24));
                         }
-                        DrawStatistics(2290, measuredFrames ? PlotText.Format("MaxCLL frame: {0}", statistics.MaxCllFrame) : PlotText.Format("MaxCLL scene frame start: {0}", statistics.MaxCllFrame), statistics.MaxCllLines);
-                        DrawStatistics(2640, measuredFrames ? PlotText.Format("MaxFALL frame: {0}", statistics.MaxFallFrame) : PlotText.Format("MaxFALL scene frame start: {0}", statistics.MaxFallFrame), statistics.MaxFallLines);
+                        DrawStatistics(2290, statistics.LegacyComparison ? PlotText.Format("Peak MaxRGB average frame: {0}", statistics.MaxCllFrame) : statistics.LegacyComparison ? PlotText.Format("Peak MaxRGB average frame: {0}", statistics.MaxCllFrame) : statistics.PixelPeak ? PlotText.Format("Pixel peak frame: {0}", statistics.MaxCllFrame) : statistics.FrameLuminance ? PlotText.Format("Peak average frame: {0}", statistics.MaxCllFrame) : measuredFrames ? PlotText.Format("MaxCLL frame: {0}", statistics.MaxCllFrame) : PlotText.Format("MaxCLL scene frame start: {0}", statistics.MaxCllFrame), statistics.MaxCllLines);
+                        if (statistics.PixelPeak || statistics.LegacyComparison)
+                            DrawStatistics(2640, PlotText.Format("Peak average frame: {0}", statistics.MaxFallFrame), statistics.MaxFallLines);
+                        else if (!statistics.FrameLuminance)
+                            DrawStatistics(2640, measuredFrames ? PlotText.Format("MaxFALL frame: {0}", statistics.MaxFallFrame) : PlotText.Format("MaxFALL scene frame start: {0}", statistics.MaxFallFrame), statistics.MaxFallLines);
                     }
                     var heading = Text(title, 25, true, 1040);
                     heading.TextAlignment = TextAlignment.Center;
@@ -146,7 +149,7 @@ public static class PlotHeaderRenderer
 
     /// <summary>Replaces only the center of the original plot header.</summary>
     public static async Task RenderCenteredTitleAsync(string source, string destination,
-        string title, string subtitle, CancellationToken token, L1PlotStatistics? statistics = null, bool measuredFrames = false)
+        string title, string subtitle, CancellationToken token, L1PlotStatistics? statistics = null, bool measuredFrames = false, string? headerNote = null)
     {
         token.ThrowIfCancellationRequested();
         await Application.Current.Dispatcher.InvokeAsync(() =>
@@ -186,6 +189,7 @@ public static class PlotHeaderRenderer
                 }
                 CenterText(title, 25, FontWeights.Bold, 32);
                 CenterText("(" + subtitle + ")", 24, FontWeights.Normal, 64);
+                if (headerNote is not null) CenterText(headerNote, 18, FontWeights.Normal, 91);
                 if (statistics is { SampleCount: > 0 })
                 {
                     drawing.DrawRectangle(background, null,
@@ -209,8 +213,11 @@ public static class PlotHeaderRenderer
                         for (int i = 0; i < lines.Count; i++)
                             DrawLine(lines[i], 29 + i * 24, FontWeights.Normal);
                     }
-                    DrawColumn(2290, measuredFrames ? PlotText.Format("MaxCLL frame: {0}", statistics.MaxCllFrame) : PlotText.Format("MaxCLL scene frame start: {0}", statistics.MaxCllFrame + 1), statistics.MaxCllLines);
-                    DrawColumn(2640, measuredFrames ? PlotText.Format("MaxFALL frame: {0}", statistics.MaxFallFrame) : PlotText.Format("MaxFALL scene frame start: {0}", statistics.MaxFallFrame + 1), statistics.MaxFallLines);
+                    DrawColumn(2290, statistics.FrameLuminance ? PlotText.Format("Peak average frame: {0}", statistics.MaxCllFrame) : measuredFrames ? PlotText.Format("MaxCLL frame: {0}", statistics.MaxCllFrame) : PlotText.Format("MaxCLL scene frame start: {0}", statistics.MaxCllFrame + 1), statistics.MaxCllLines);
+                    if (statistics.PixelPeak || statistics.LegacyComparison)
+                        DrawColumn(2640, PlotText.Format("Peak average frame: {0}", statistics.MaxFallFrame), statistics.MaxFallLines);
+                    else if (!statistics.FrameLuminance)
+                        DrawColumn(2640, measuredFrames ? PlotText.Format("MaxFALL frame: {0}", statistics.MaxFallFrame) : PlotText.Format("MaxFALL scene frame start: {0}", statistics.MaxFallFrame + 1), statistics.MaxFallLines);
                 }
             }
             var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);

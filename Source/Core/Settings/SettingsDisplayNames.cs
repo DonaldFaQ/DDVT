@@ -31,6 +31,7 @@ internal static class SettingsDisplayNames
         ["BatchParallelism"] = "Parallel batch processing",
         ["ActiveAreaQuality"] = "Active Area analysis quality",
         ["AutoConfigureBorders"] = "Automatically configure borders",
+        ["HdrPlotAnalysisMethod"] = "HDR plot analysis method",
         ["AnalysisCacheLimitMb"] = "Analysis cache limit (MB)",
         ["RememberPositions"] = "Remember last settings",
         ["Mp4BoxBuildMode"] = "MP4Box update build type",

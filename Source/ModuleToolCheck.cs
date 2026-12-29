@@ -48,8 +48,7 @@ public partial class MainWindow
                         Environment.NewLine + Environment.NewLine +
                         T("Please install or download the missing tools in Options. Press OK to open Options."),
                         T("Required tools missing"), ToolMessageKind.Warning);
-                    OpenOptionsCategory("Tools");
-                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => _toolsOptionsGroup?.BringIntoView()));
+                    OpenMissingToolOptions(missing);
                 }
                 finally { _missingToolNoticeOpen = false; }
                 return;

@@ -78,7 +78,7 @@ internal static class DdvtReleaseUpdater
             File.WriteAllText(Path.Combine(stage, "manifest.json"), JsonSerializer.Serialize(new
             {
                 Source = source, Target = Path.GetDirectoryName(Environment.ProcessPath)!,
-                Pid = Environment.ProcessId
+                Pid = Environment.ProcessId, Version = release.Version.ToString()
             }));
             return stage;
         }

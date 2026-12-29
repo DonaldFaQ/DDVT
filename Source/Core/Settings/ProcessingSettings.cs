@@ -2,6 +2,16 @@ namespace DDVT.Toolset.Core.Settings;
 
 public static class ProcessingSettings
 {
+    public static string HdrPlotAnalysisMethod => AppSettings.LoadModule("Options")["HdrPlotAnalysisMethod"]?.ToString() switch
+    {
+        "FFmpeg" => "FFmpeg", "CmAnalyze" => "CmAnalyze", _ => "HdrAnalyzer"
+    };
+    public static bool HdrPlotLegacyComparison => AppSettings.LoadModule("Options")["HdrPlotVariant"]?.ToString() == "AverageAndLegacy";
+    public static bool HdrPlotPixelPeak => AppSettings.LoadModule("Options")["HdrPlotVariant"]?.ToString() == "AverageAndPeak";
+    public static bool TempCacheEnabled =>
+        bool.TryParse(AppSettings.LoadModule("Options")["TempCacheEnabled"]?.ToString(), out bool enabled) && enabled;
+    public static int TempCacheGb =>
+        int.TryParse(AppSettings.LoadModule("Options")["TempCacheGb"]?.ToString(), out int gb) ? Math.Clamp(gb, 100, 1000) : 100;
     public static int ScreenshotComparisonCount =>
         int.TryParse(AppSettings.LoadModule("Options")["ScreenshotComparisonCount"]?.ToString(), out int count)
             ? Math.Clamp((count + 2) / 4 * 4, 4, 40) : 4;

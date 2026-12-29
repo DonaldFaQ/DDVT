@@ -1,4 +1,4 @@
-<Window x:Class="DDVT.Toolset.SceneDelayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DDVT-Toolset" Width="560" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="{DynamicResource Ui071724}" Foreground="{DynamicResource UiDBEAF3}">
+<Window x:Class="DDVT.Toolset.SceneDelayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DDVT-Toolset" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="{DynamicResource Ui071724}" Foreground="{DynamicResource UiDBEAF3}">
  <Border x:Name="Surface" Margin="8" Padding="22" CornerRadius="16" Background="{DynamicResource Ui061E2D}" BorderBrush="{DynamicResource Ui087C96}" BorderThickness="1.5">
   <StackPanel>
    <TextBlock Text="∿  MEDIAINFO · SCENECUTS" Foreground="{DynamicResource Ui56D8E6}" FontWeight="Bold" FontSize="16" />

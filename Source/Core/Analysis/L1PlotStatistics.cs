@@ -11,6 +11,9 @@ public sealed record L1PlotStatistics(
 {
     public long FrameCount { get; init; }
     public long SceneCount { get; init; }
+    public bool FrameLuminance { get; init; }
+    public bool PixelPeak { get; init; }
+    public bool LegacyComparison { get; init; }
 
     public static async Task<L1PlotStatistics> ReadAsync(string jsonPath, CancellationToken token)
     {

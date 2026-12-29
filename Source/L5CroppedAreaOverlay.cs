@@ -58,9 +58,10 @@ internal sealed class L5CroppedAreaOverlay : FrameworkElement
         if (!double.IsFinite(aspect) || aspect <= 0) return;
         // A 16:9 source has no generated crop bands. Any spare space here
         // comes from the current window layout and must not be labelled.
-        if (Math.Abs(aspect - 16.0 / 9) < 0.001) return;
-        double w = Math.Min(bounds.Width, bounds.Height * aspect), h = w / aspect;
-        double x = bounds.X + (bounds.Width - w) / 2, y = bounds.Y + (bounds.Height - h) / 2;
+        if (Math.Abs(aspect - L5PictureFrame.ScreenAspect) < 0.001) return;
+        Rect imageRect = L5PictureFrame.Fit(bounds, aspect);
+        double w = imageRect.Width, h = imageRect.Height;
+        double x = imageRect.X, y = imageRect.Y;
         void DrawBand(Rect band, bool vertical)
         {
             if (band.Width < 1 || band.Height < 1) return;

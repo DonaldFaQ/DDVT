@@ -50,6 +50,7 @@ public partial class MainWindow
                 SetMediaInfoProgressBadge(T("Reading video information …"));
                 string clip = await Task.Run(() => disc.Resolve(selected), cancellation.Token);
                 BluRayPlaylists.MarkClip(clip, path, selected);
+                if (!Current() || !await BluRayPlaylistSelection.SelectStreamAsync(this, clip, cancellation.Token)) return;
                 if (Current()) { InputPath.Text = clip; UpdateSourcePathDisplay(); }
             }
         }
@@ -81,9 +82,21 @@ public partial class MainWindow
     {
         Dispatcher.BeginInvoke(() =>
         {
-            var visibility = BluRayIsoMounts.HasOwnedMounts
+            if (UnmountButton is null || ModuleSourceFileResetButton is null || InputPath is null) return;
+            bool mounted = BluRayIsoMounts.IsOwnedMountFor(InputPath.Text.Trim());
+            ModuleSourceFileResetButton.Visibility = mounted ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+            UnmountButton.Visibility = mounted ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+            UnmountButton.IsEnabled = mounted;
+            if (mounted)
+            {
+                if (!UnmountButton.HasAnimatedProperties)
+                    UnmountButton.BeginAnimation(System.Windows.UIElement.OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(1, 0.55, TimeSpan.FromSeconds(0.8))
+                        { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
+            }
+            else UnmountButton.BeginAnimation(System.Windows.UIElement.OpacityProperty, null);
+            CompactUnmountButton.Visibility = BluRayIsoMounts.HasOwnedMounts
                 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-            UnmountButton.Visibility = CompactUnmountButton.Visibility = visibility;
         });
     }
     private void Unmount_Click(object sender, System.Windows.RoutedEventArgs e)

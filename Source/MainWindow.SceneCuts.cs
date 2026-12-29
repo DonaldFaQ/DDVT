@@ -160,7 +160,6 @@ public partial class MainWindow
         SetOperationRunning(true);
         SetMediaInfoInputBusy(true);
         SetMediaInfoFooterCompleted(false);
-        AnalysisStagesPanel.Visibility = Visibility.Collapsed;
         AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
         RpuProgressBar.Visibility = Visibility.Visible;
         RpuProgressBar.IsIndeterminate = true;
@@ -223,7 +222,7 @@ public partial class MainWindow
                 measurement = string.Join(Environment.NewLine, lines);
             }
             if (result.Warning is string analysisWarning)
-                ToolMessageDialog.Show(this, T(analysisWarning), T("Scenecuts analysis"), ToolMessageKind.Warning);
+                ToolMessageDialog.Show(this, T(analysisWarning), T("Scene Cut Analysis"), ToolMessageKind.Warning);
         }
         catch (OperationCanceledException) when (operation.Token.IsCancellationRequested) { }
         catch (Exception ex)
@@ -231,7 +230,7 @@ public partial class MainWindow
             analysisFailed = true;
             log.Write("Scene-cut analysis failed", ex.ToString());
             ToolMessageDialog.Show(this, T("Scene-cut analysis failed.\n\nDetails:\n{0}", ex.Message),
-                T("Scenecuts analysis"), ToolMessageKind.Error);
+                T("Scene Cut Analysis"), ToolMessageKind.Error);
         }
         finally
         {

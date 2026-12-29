@@ -21,6 +21,8 @@ internal sealed class L5RpuScenePanel : DockPanel
     private readonly Border _hdrColumn, _dvColumn;
     private readonly Border _txtColumn;
     private readonly ListView _txtList;
+    private System.Windows.Shapes.Path? _rpuSaveIcon;
+    private bool _rpuSaved;
     private bool _hasTxt;
     private bool _hasHdr, _hasDv;
     internal static bool SupportsSceneCuts(VideoAnalysisResult? video) =>
@@ -101,6 +103,7 @@ internal sealed class L5RpuScenePanel : DockPanel
         foreach (SceneRow row in (hdr ? _hdrList : _list).Items)
             row.SetMatch(otherFrames is null ? null : otherFrames.Contains(row.Frame));
     }
+    internal const double GripWidthRatio = 26.0 / L5MonitorChrome.StandardOuterWidth;
     internal double ExpansionWidth => _listFrame.Width + _listFrame.Margin.Left + _listFrame.Margin.Right;
 
     internal L5RpuScenePanel(UIElement monitor, FrameworkElement screenFrame)
@@ -175,7 +178,7 @@ internal sealed class L5RpuScenePanel : DockPanel
             else _arrow.BeginAnimation(UIElement.OpacityProperty, null);
         };
         var toggleView = new Viewbox { Child = toggleContent, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
-        _toggle = new Button { Width = 26, Padding = new Thickness(2), Content = toggleView, Visibility = Visibility.Collapsed,
+        _toggle = new Button { Width = 26, Margin = new Thickness(0), Padding = new Thickness(2), Content = toggleView, Visibility = Visibility.Collapsed,
             Background = DdvtPalette.Get("Bg"), Foreground = DdvtPalette.Get("TextMain"),
             VerticalAlignment = VerticalAlignment.Stretch, ToolTip = T("Show or hide RPU scene cuts.") };
         // Continue the monitor bezel into a clickable edge.
@@ -264,6 +267,8 @@ internal sealed class L5RpuScenePanel : DockPanel
         _navigate = null;
         if (_listFrame.Visibility == Visibility.Visible) SetExpanded(false);
         _toggle.Visibility = Visibility.Collapsed;
+        _rpuSaved = false;
+        _rpuSaveIcon?.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "TextMain");
         _list.Items.Clear();
         _hdrList.Items.Clear();
         _txtList.Items.Clear();
@@ -364,6 +369,44 @@ internal sealed class L5RpuScenePanel : DockPanel
             HorizontalAlignment = HorizontalAlignment.Center,
             ToolTip = hdr ? T("Save HDR10+ scene cuts as a text file.") : T("Save RPU scene cuts as a text file.") };
         button.SetResourceReference(FrameworkElement.StyleProperty, "DdvtIconButton");
+        if (!hdr)
+        {
+            _rpuSaveIcon = icon;
+            button.MouseEnter += (_, _) =>
+            {
+                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "SuccessText");
+                icon.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, .45, TimeSpan.FromMilliseconds(700))
+                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+            };
+            button.MouseLeave += (_, _) =>
+            {
+                icon.BeginAnimation(UIElement.OpacityProperty, null);
+                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, _rpuSaved ? "SuccessText" : "TextMain");
+            };
+            button.Unloaded += (_, _) => icon.BeginAnimation(UIElement.OpacityProperty, null);
+        }
+        IEnumerable<string> ExportValues(long[] frames)
+        {
+            var values = frames.Select(frame => (frame - 1).ToString(CultureInfo.InvariantCulture));
+            return (hdr ? _hdrHadZero : _rpuHadZero) ? new[] { "0" }.Concat(values) : values;
+        }
+        var copyMenu = new ContextMenu();
+        var copy = new MenuItem { Header = (hdr ? "HDR10+" : "RPU") + " · " + T("Copy to clipboard") };
+        copy.Click += (_, _) =>
+        {
+            var frames = GetFrames(hdr);
+            if (frames is null || frames.Length == 0) return;
+            try
+            {
+                Clipboard.SetText(string.Join(Environment.NewLine, ExportValues(frames)));
+            }
+            catch (System.Runtime.InteropServices.ExternalException ex)
+            {
+                ToolMessageDialog.Show(Window.GetWindow(this), ex.Message, T("Scene cuts"), ToolMessageKind.Warning);
+            }
+        };
+        copyMenu.Items.Add(copy);
+        button.ContextMenu = copyMenu;
         button.Click += (_, _) =>
         {
             if (_source is null) return;
@@ -378,9 +421,12 @@ internal sealed class L5RpuScenePanel : DockPanel
             if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
             try
             {
-                var values = frames.Select(frame => (frame - 1).ToString(CultureInfo.InvariantCulture));
-                if (hdr ? _hdrHadZero : _rpuHadZero) values = new[] { "0" }.Concat(values);
-                File.WriteAllLines(dialog.FileName, values);
+                File.WriteAllLines(dialog.FileName, ExportValues(frames));
+                if (!hdr)
+                {
+                    _rpuSaved = true;
+                    icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "SuccessText");
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

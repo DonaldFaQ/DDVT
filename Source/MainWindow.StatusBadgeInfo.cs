@@ -23,6 +23,7 @@ public partial class MainWindow
         yield return T("Choose or drop a file or folder");
         yield return T("One file saved");
         yield return T("Folder processing complete");
+        yield return T("Reading folder …");
         yield return T("Injector running …");
         yield return T("Cancelled");
         yield return T("Counting RAW frames and determining duration …");

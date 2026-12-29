@@ -19,7 +19,11 @@ public partial class MainWindow
         var field = sender == HybridSourceFolder ? InputPath : HybridSource;
         bool sameFolder = string.Equals(field.Text.Trim(), dialog.FolderName, StringComparison.OrdinalIgnoreCase);
         field.Text = dialog.FolderName;
-        if (sameFolder) CheckHybridBatchNotice(newSelection: true);
+        if (sameFolder)
+        {
+            CheckHybridBatchNotice(newSelection: true);
+            if (HybridTwoFolders) _ = OpenHybridPairingAsync(reopen: true);
+        }
     }
 
     private static string[] HybridVideos(string path)
@@ -42,7 +46,9 @@ public partial class MainWindow
     private (string Source, string Donor)[] HybridPairs()
     {
         EnsureHybridBatchSelection();
-        return AllHybridPairs().Where(p => !_hybridBatchExcluded.Contains(p.Source)).ToArray();
+        var all = AllHybridPairs();
+        var duplicates = HybridTwoFolders ? HybridDuplicatePairSources(all) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return all.Where(p => !_hybridBatchExcluded.Contains(p.Source) && !duplicates.Contains(p.Source)).ToArray();
     }
     private (string Source, string Donor)[] AllHybridPairs()
     {
@@ -84,10 +90,15 @@ public partial class MainWindow
             ToolMessageDialog.Show(this, "⚠ " + T("Check the file path"), T("Select output folder"), ToolMessageKind.Warning);
             return;
         }
-        if (pairs.Length == 0 || !HasHybridAction || HybridTwoFolders && !HybridAssigned.All(pair => pair.IsValid))
+        if (pairs.Length == 0 || !HasHybridAction || HybridTwoFolders && !HybridSelectedAssignmentsValid())
         {
             ToolMessageDialog.Show(this, "⚠ " + T("The selected options cannot be applied to this pair. See the Hybrid log for details."),
                 T("Hybrid"), ToolMessageKind.Warning);
+            return;
+        }
+        if (HybridHasDuplicateNames())
+        {
+            ToolMessageDialog.Show(this, T("Pair names and output file names must be unique."), T("Hybrid"), ToolMessageKind.Warning);
             return;
         }
         int delay = 0;

@@ -84,7 +84,7 @@ public partial class MainWindow
         _injectorHdrAnalysis = null;
         _injectorValidatedHdrPath = null;
         InjectorHdrSummary.Visibility = Visibility.Collapsed;
-        SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ · JSON"));
+        SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ JSON"));
         UpdateInjectorStartAvailability();
         UpdateInjectorOptionGroups();
     }

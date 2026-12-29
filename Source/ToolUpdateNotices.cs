@@ -16,13 +16,10 @@ public partial class MainWindow
         if (_checkingToolUpdates) { _repeatToolUpdateCheck = true; return; }
         _checkingToolUpdates = true;
         _toolUpdateCount = 0;
-        ToolUpdateNotice.Visibility = Visibility.Collapsed;
         if (SimulateAllUpdateLights)
         {
             _toolUpdateCount = 1;
-            ToolUpdateLink.Inlines.Clear();
-            ToolUpdateLink.Inlines.Add(T("Tool updates: {0}", _toolUpdateCount));
-            ToolUpdateNotice.Visibility = Visibility.Visible;
+            _toolsUpdateAvailable = true;
             RefreshOptionsUpdateDots();
             _checkingToolUpdates = false;
             return;
@@ -32,9 +29,6 @@ public partial class MainWindow
             _toolUpdateCount = 1;
             _toolsUpdateAvailable = true;
             RefreshOptionsUpdateDots();
-            ToolUpdateLink.Inlines.Clear();
-            ToolUpdateLink.Inlines.Add(T("Tool updates: {0}", _toolUpdateCount));
-            ToolUpdateNotice.Visibility = Visibility.Visible;
             _checkingToolUpdates = false;
             return;
         }
@@ -79,14 +73,6 @@ public partial class MainWindow
             _toolsUpdateAvailable = _toolUpdateCount > 0;
             _mkvUpdateAvailable = results[^1] && ToolUpdatePreferences.Enabled("MKVToolNix");
             RefreshOptionsUpdateDots();
-            ToolUpdateNotice.Visibility = _toolUpdateCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (_toolUpdateCount > 0)
-                ToolUpdateNotice.BeginAnimation(UIElement.OpacityProperty,
-                    new System.Windows.Media.Animation.DoubleAnimation(1, .55, TimeSpan.FromMilliseconds(700))
-                    { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
-            else ToolUpdateNotice.BeginAnimation(UIElement.OpacityProperty, null);
-            ToolUpdateLink.Inlines.Clear();
-            ToolUpdateLink.Inlines.Add(T("Tool updates: {0}", _toolUpdateCount));
         }
         catch (OperationCanceledException) { }
         finally
@@ -96,10 +82,4 @@ public partial class MainWindow
         }
     }
 
-    private void OpenToolUpdatesClick(object sender, RoutedEventArgs e)
-    {
-        OpenOptionsCategory("Tools");
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
-            new Action(() => _toolsOptionsGroup?.BringIntoView()));
-    }
 }

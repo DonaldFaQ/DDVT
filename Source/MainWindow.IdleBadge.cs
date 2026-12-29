@@ -39,18 +39,16 @@ public partial class MainWindow
 
     private void HideInactiveProgress()
     {
-        if (_statusCardsPreviewActive) return;
         if (_activeOperationCount != 0 || _mediaInfoOperationInProgress ||
             _analysisGroups.Values.Any(group => group.Running) || IsCurrentModuleSceneCutRunning()) return;
         if (RpuProgressBar.Visibility == Visibility.Collapsed && StatusProgressPanel.Visibility == Visibility.Collapsed &&
-            AnalysisStagesPanel.Visibility == Visibility.Collapsed && AnalysisTabs.Visibility == Visibility.Collapsed &&
+            AnalysisTabs.Visibility == Visibility.Collapsed &&
             RpuProgressText.Visibility == Visibility.Collapsed && StatusProgressText.Text.Length == 0) return;
         RpuProgressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
         RpuProgressBar.IsIndeterminate = false;
         if (RpuProgressBar.Value != 0) RpuProgressBar.Value = 0;
         RpuProgressBar.Visibility = Visibility.Collapsed;
         StatusProgressPanel.Visibility = Visibility.Collapsed;
-        AnalysisStagesPanel.Visibility = Visibility.Collapsed;
         AnalysisTabs.Visibility = Visibility.Collapsed;
         RpuProgressText.Visibility = Visibility.Collapsed;
         if (StatusProgressText.Text.Length != 0) StatusProgressText.Text = string.Empty;
@@ -58,13 +56,11 @@ public partial class MainWindow
     // Run after the module has restored its result view and any saved footer.
     private void QueueIdleBadge()
     {
-        if (_statusCardsPreviewActive) return;
         if (_idleBadgeQueued) return;
         _idleBadgeQueued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             _idleBadgeQueued = false;
-            if (_statusCardsPreviewActive) return;
             HideInactiveProgress();
             if (_activeOperationCount != 0 || _mediaInfoAnalysisInProgress || _mediaInfoOperationInProgress ||
                 IsCurrentModuleSceneCutRunning() ||

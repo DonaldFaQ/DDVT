@@ -33,14 +33,6 @@ public partial class MainWindow
         return badge;
     }
 
-    private static Border CreateRemovalSourceInfoBadge(string text)
-    {
-        var label = new TextBlock { Text = text };
-        label.SetResourceReference(FrameworkElement.StyleProperty, "DdvtSourceInfoText");
-        var frame = new Border { Child = label };
-        frame.SetResourceReference(FrameworkElement.StyleProperty, "DdvtSourceInfoFrame");
-        return frame;
-    }
     private static StatusProgressBar CreateBatchProgressBar()
     {
         var bar = new StatusProgressBar { Minimum = 0, Maximum = 100, Height = 10,
@@ -201,8 +193,8 @@ public partial class MainWindow
                 Grid.SetColumn(formatsLabel, 1);
                 header.Children.Add(formatsLabel);
             }
-            var stateText = new TextBlock { Text = T("Waiting"), FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            var stateFrame = new Border { Child = stateText, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Margin = new Thickness(10,0,0,0), VerticalAlignment = VerticalAlignment.Center };
+            var stateText = new TextBlock { Text = T("Waiting"), FontSize = InfoBadgeMetrics.Standard.FontSize, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var stateFrame = new Border { Child = stateText, Height = 26, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Margin = new Thickness(10,0,0,0), VerticalAlignment = VerticalAlignment.Center };
             stateFrame.Height = 24;
             ColorBatchBadge(stateFrame, stateText, "waiting");
             Grid.SetColumn(stateFrame, 2);

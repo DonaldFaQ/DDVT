@@ -21,6 +21,17 @@ public sealed class RpuExtractor
         int? conversionMode = null, bool crop = false, CancellationToken cancellationToken = default,
         bool captureTerminal = false, int? matroskaTrackNumber = null)
     {
+        await SessionExtractionCache.CopyOrCreateAsync(hevcPath,
+            $"rpu:{conversionMode ?? 0}:{crop}:{matroskaTrackNumber?.ToString() ?? "default"}", outputRpuPath,
+            async (target, ct) => { await ExtractFromHevcCoreAsync(hevcPath, target, conversionMode, crop, ct, captureTerminal, matroskaTrackNumber); },
+            cancellationToken);
+        return ValidateOutput(outputRpuPath);
+    }
+
+    private async Task<string> ExtractFromHevcCoreAsync(string hevcPath, string outputRpuPath,
+        int? conversionMode = null, bool crop = false, CancellationToken cancellationToken = default,
+        bool captureTerminal = false, int? matroskaTrackNumber = null)
+    {
         EnsureInput(hevcPath);
         if ((conversionMode is null or 0) && !crop && matroskaTrackNumber is null &&
             Path.GetExtension(hevcPath).ToLowerInvariant() is ".hevc" or ".h265" or ".265")
@@ -63,6 +74,21 @@ public sealed class RpuExtractor
         CancellationToken cancellationToken = default, bool showProgress = false, bool singleVideo = false,
         bool allowNativeFallback = true)
     {
+        if (firstSecondOnly)
+            return await ExtractFromContainerCoreAsync(mediaPath, streamIndex, outputRpuPath, conversionMode, crop,
+                firstSecondOnly, cancellationToken, showProgress, singleVideo, allowNativeFallback);
+        await SessionExtractionCache.CopyOrCreateAsync(mediaPath,
+            $"container-rpu:{streamIndex?.ToString() ?? "auto"}:{conversionMode ?? 0}:{crop}:{singleVideo}", outputRpuPath,
+            async (target, ct) => { await ExtractFromContainerCoreAsync(mediaPath, streamIndex, target, conversionMode,
+                crop, firstSecondOnly, ct, showProgress, singleVideo, allowNativeFallback); }, cancellationToken);
+        return ValidateOutput(outputRpuPath);
+    }
+
+    private async Task<string> ExtractFromContainerCoreAsync(string mediaPath, int? streamIndex, string outputRpuPath,
+        int? conversionMode = null, bool crop = false, bool firstSecondOnly = false,
+        CancellationToken cancellationToken = default, bool showProgress = false, bool singleVideo = false,
+        bool allowNativeFallback = true)
+    {
         EnsureInput(mediaPath);
         if (streamIndex < 0) throw new ArgumentOutOfRangeException(nameof(streamIndex));
         var candidates = await RpuStreamDetector.FindAsync(mediaPath, _tools, _processes, cancellationToken);
@@ -78,7 +104,7 @@ public sealed class RpuExtractor
             {
                 int? track = singleVideo || streamIndex is null ? null :
                     await ResolveMatroskaTrackNumberAsync(mediaPath, streamIndex.Value, cancellationToken);
-                return await ExtractFromHevcAsync(mediaPath, outputRpuPath, conversionMode, crop,
+                return await ExtractFromHevcCoreAsync(mediaPath, outputRpuPath, conversionMode, crop,
                     cancellationToken, captureTerminal: showProgress || _processes.CaptureFileToolProgress,
                     matroskaTrackNumber: track);
             }

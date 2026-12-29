@@ -42,7 +42,11 @@ public sealed class MediaInfoOperations
         try
         {
             string rawPlot = Path.Combine(work, "bitrate.png");
-            await VideoBitratePlot.CreateAsync(RequireTool("ffprobe.exe"), Path.GetFullPath(input), rawPlot,
+            using var timeline = await BluRayPlotTimeline.CreateAsync(input, _tools, _runner, false, token);
+            if (timeline is not null)
+                await VideoBitratePlot.CreatePlaylistAsync(RequireTool("ffprobe.exe"), timeline, rawPlot,
+                    Path.GetFileName(input), line => _ffmpegOutput?.Invoke(line), token, _runner.DebugLog);
+            else await VideoBitratePlot.CreateAsync(RequireTool("ffprobe.exe"), Path.GetFullPath(input), rawPlot,
                 line => _ffmpegOutput?.Invoke(line), token, _runner.DebugLog);
             if (!File.Exists(rawPlot)) throw new InvalidDataException(T("The bitrate plot was not created."));
             string output = Path.GetFullPath(outputPath);
@@ -59,6 +63,8 @@ public sealed class MediaInfoOperations
         var outputs = new List<string>();
         try
         {
+            if (generatedRpu is null)
+                generatedRpu = await new BluRayPlaylistRpu(_tools, _runner).CreateAsync(input, work, token);
             string rpu = generatedRpu ?? string.Empty;
             if (generatedRpu is null)
             {
@@ -108,19 +114,65 @@ public sealed class MediaInfoOperations
         finally { TryDeleteDirectory(work); }
     }
 
-    public async Task<string> CreateSceneCutsTextAsync(string input, string outputPath, CancellationToken token = default)
+    public async Task<string> CreateDolbyVisionL5PlotAsync(string input, string outputPath, CancellationToken token = default)
     {
+        using var temp = TempArtifactRegistry.BeginOperation();
+        string work = temp.DirectoryPath;
         var streams = await new StreamAnalyzer(_tools, _runner).AnalyzeAsync(input, token);
         if (streams.HevcStreams.Count == 0)
             throw new InvalidDataException(T("No HEVC stream was found for Dolby Vision RPU extraction."));
+        string? playlistRpu = await new BluRayPlaylistRpu(_tools, _runner).CreateAsync(input, work, token);
+        string rpu = playlistRpu ?? Path.Combine(work, "RPU.bin");
+        if (playlistRpu is null) await new RpuExtractor(_tools, _runner).ExtractFromContainerAsync(input,
+            streams.IsDualLayer ? streams.EnhancementLayerIndex : streams.BaseLayerIndex,
+            rpu, cancellationToken: token, showProgress: true, singleVideo: streams.AllVideoStreams.Count == 1);
+        var summary = await new RpuAnalyzer(_tools, _runner).AnalyzeAsync(rpu, token, trackActivity: false);
+        string levels = Path.Combine(work, "level5.json");
+        var exported = await RunToolAsync("dovi_tool.exe", ["export", "-i", rpu, "-l", "level5=" + levels, "-f", "json"], token);
+        EnsureSuccess(exported, "Dolby Vision Level 5 export");
+        if (!File.Exists(levels)) throw new InvalidDataException(T("No Level 5 metadata was found in the RPU."));
+        string output = Path.GetFullPath(outputPath);
+        await L5PlotRenderer.RenderAsync(levels, output, Path.GetFileName(input), summary.FrameCount ?? 0, token);
+        return output;
+    }
+    public async Task<string> CreateSceneCutsTextAsync(string input, string outputPath, CancellationToken token = default,
+        bool hdr10Plus = false)
+    {
         using var tempOperation = TempArtifactRegistry.BeginOperation();
         string work = tempOperation.DirectoryPath;
         try
         {
-            string rpu = Path.Combine(work, "RPU.bin");
-            await new RpuExtractor(_tools, _runner).ExtractFromContainerAsync(input,
-                streams.IsDualLayer ? streams.EnhancementLayerIndex : streams.BaseLayerIndex,
-                rpu, cancellationToken: token, showProgress: true, singleVideo: streams.AllVideoStreams.Count == 1);
+            if (hdr10Plus)
+            {
+                string json;
+                using (var timeline = await BluRayPlotTimeline.CreateAsync(input, _tools, _runner, true, token))
+                {
+                    if (timeline is not null)
+                        json = await BluRayHdr10PlusPlot.CreateJsonAsync(timeline, _tools, _runner, work, token);
+                    else
+                    {
+                        var streams = await new StreamAnalyzer(_tools, _runner).AnalyzeAsync(input, token);
+                        json = Path.Combine(work, "HDR10Plus.json");
+                        await new Hdr10PlusStreamExtractor(_tools, _runner).ExtractAsync(input,
+                            streams.BaseLayerIndex, json, token);
+                    }
+                }
+                var cuts = await Hdr10PlusSceneCuts.ReadAsync(json, token);
+                string hdrOutput = Path.GetFullPath(outputPath);
+                WriteOutput(hdrOutput, string.Join(Environment.NewLine, cuts));
+                return hdrOutput;
+            }
+            string? playlistRpu = await new BluRayPlaylistRpu(_tools, _runner).CreateAsync(input, work, token);
+            string rpu = playlistRpu ?? Path.Combine(work, "RPU.bin");
+            if (playlistRpu is null)
+            {
+                var streams = await new StreamAnalyzer(_tools, _runner).AnalyzeAsync(input, token);
+                if (streams.HevcStreams.Count == 0)
+                    throw new InvalidDataException(T("No HEVC stream was found for Dolby Vision RPU extraction."));
+                await new RpuExtractor(_tools, _runner).ExtractFromContainerAsync(input,
+                    streams.IsDualLayer ? streams.EnhancementLayerIndex : streams.BaseLayerIndex,
+                    rpu, cancellationToken: token, showProgress: true, singleVideo: streams.AllVideoStreams.Count == 1);
+            }
             string scenes = Path.Combine(work, "scenes.txt");
             var exported = await RunToolAsync("dovi_tool.exe", new[] { "export", "-i", rpu, "-d", "scenes=" + scenes }, token);
             EnsureSuccess(exported, "Dolby Vision scene cuts export");
@@ -138,6 +190,12 @@ public sealed class MediaInfoOperations
         string work = tempOperation.DirectoryPath;
         try
         {
+            if (generatedJson is null)
+            {
+                using var timeline = await BluRayPlotTimeline.CreateAsync(input, _tools, _runner, true, token);
+                if (timeline is not null)
+                    generatedJson = await BluRayHdr10PlusPlot.CreateJsonAsync(timeline, _tools, _runner, work, token);
+            }
             string json = generatedJson ?? "";
             if (generatedJson is null)
             {
@@ -189,42 +247,137 @@ public sealed class MediaInfoOperations
             throw new NotSupportedException(T("HDR plot is unavailable for RAW streams."));
         using var temp = TempArtifactRegistry.BeginOperation();
         string intermediate = Path.Combine(temp.DirectoryPath, "hdr-plot.png");
-        HdrFrameMeasurements? measurements = null;
-        string? analyzer = _tools.Find("hdr_analyzer_mvp.exe");
-        if (analyzer is not null)
+        string preferred = DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotAnalysisMethod;
+        bool useCm = preferred == "CmAnalyze";
+        bool usedFallback = false;
+        using var timeline = await BluRayPlotTimeline.CreateAsync(input, _tools, _runner, false, token);
+        async Task<HdrFrameMeasurements> ReadSelectedAsync(string path, int? streamIndex = null, int? expectedFrames = null, Task<HdrFrameMeasurements>? parallelFrames = null)
         {
-            try
+            if (useCm)
             {
-                var probe = await _runner.RunAsync(RequireTool("ffprobe.exe"),
-                    ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
-                     "-of", "json", Path.GetFullPath(input)], cancellationToken: token);
-                if (probe.ExitCode != 0) throw new IOException(probe.StandardError);
-                using var probeJson = JsonDocument.Parse(probe.StandardOutput);
-                var streams = probeJson.RootElement.GetProperty("streams");
-                if (streams.GetArrayLength() == 0 || !streams[0].TryGetProperty("color_transfer", out var transfer) ||
-                    transfer.GetString() != "smpte2084")
-                    throw new InvalidDataException("HDR-Analyze requires PQ input.");
-                string sidecarOutput = Path.Combine(temp.DirectoryPath, "hdr-measurements.bin");
-                var result = await _runner.RunAsync(analyzer,
-                    ["--input", Path.GetFullPath(input), "--output", sidecarOutput, "--transfer", "pq",
-                     "--no-crop", "--downscale", "1", "--hwaccel", "cuda", "--disable-optimizer",
-                     "--peak-source", "max", "--hist-bin-ema-beta", "0"], cancellationToken: token);
-                if (result.ExitCode != 0) throw new IOException(result.StandardError);
-                measurements = await HdrFrameMeasurements.ReadAnalyzerSidecarAsync(sidecarOutput + ".l1.json", token);
-                _runner.Trace?.Invoke("HDR PLOT", "HDR-Analyze measurements");
+                try
+                {
+                    var cmFrames = await CmHdrFrameAnalysis.ReadAsync(Path.GetFullPath(path), streamIndex,
+                        temp.DirectoryPath, _tools, _runner, token);
+                    if (expectedFrames is int count && cmFrames.Frames.Count != count)
+                        throw new InvalidDataException("CM Analyze frames could not be aligned with the playlist.");
+                    return cmFrames;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && !token.IsCancellationRequested)
+                {
+                    _runner.Trace?.Invoke("HDR PLOT", "CM Analyze unavailable, using HDR Analyzer: " + ex.Message);
+                    useCm = false;
+                    usedFallback = true;
+                }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException && !token.IsCancellationRequested)
+            string? analyzer = preferred == "FFmpeg" ? null : _tools.Find("hdr_analyzer_mvp.exe");
+            if (analyzer is not null)
             {
-                _runner.Trace?.Invoke("HDR PLOT", "HDR-Analyze unavailable, using FFmpeg: " + ex.Message);
+                try
+                {
+                    var probe = await _runner.RunAsync(RequireTool("ffprobe.exe"),
+                        ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=index,color_transfer",
+                         "-of", "json", Path.GetFullPath(path)], cancellationToken: token);
+                    if (probe.ExitCode != 0) throw new IOException(probe.StandardError);
+                    using var json = JsonDocument.Parse(probe.StandardOutput);
+                    var streams = json.RootElement.GetProperty("streams");
+                    if (streams.GetArrayLength() == 0 || !streams[0].TryGetProperty("color_transfer", out var transfer) ||
+                        transfer.GetString() != "smpte2084" ||
+                        (streamIndex is int index && streams[0].GetProperty("index").GetInt32() != index))
+                        throw new InvalidDataException("HDR-Analyze cannot measure the requested stream.");
+                    string output = Path.Combine(temp.DirectoryPath, "hdr-" + Guid.NewGuid().ToString("N") + ".bin");
+                    List<string> args = ["--input", Path.GetFullPath(path), "--output", output, "--transfer", "pq",
+                        "--no-crop", "--downscale", "1", "--disable-optimizer", "--peak-source", "max", "--hist-bin-ema-beta", "0"];
+                    args.AddRange(["--hwaccel", "cuda"]);
+                    var result = await _runner.RunAsync(analyzer, args, cancellationToken: token, captureTerminal: true);
+                    if (result.ExitCode != 0 && !token.IsCancellationRequested)
+                    {
+                        args.RemoveRange(args.Count - 2, 2);
+                        result = await _runner.RunAsync(analyzer, args, cancellationToken: token, captureTerminal: true);
+                    }
+                    if (result.ExitCode != 0) throw new IOException(result.StandardError);
+                    var frames = await HdrFrameMeasurements.ReadAnalyzerSidecarAsync(output + ".l1.json", token);
+                    if (expectedFrames is int count && frames.Frames.Count != count)
+                        throw new InvalidDataException("HDR-Analyze frames could not be aligned with the playlist.");
+                    _runner.Trace?.Invoke("HDR PLOT", "HDR-Analyze frame luminance measurements");
+                    return frames with { UsedFallback = usedFallback };
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException && !token.IsCancellationRequested)
+                {
+                    _runner.Trace?.Invoke("HDR PLOT", "HDR-Analyze unavailable, using FFmpeg: " + ex.Message);
+                }
             }
+            if (parallelFrames is not null) return (await parallelFrames) with { UsedFallback = true };
+            var ffmpegFrames = await HdrFrameMeasurements.ReadAsync(_runner, RequireTool("ffprobe.exe"),
+                RequireTool("ffmpeg.exe"), Path.GetFullPath(path), token, streamIndex,
+                DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotLegacyComparison);
+            return ffmpegFrames with { UsedFallback = usedFallback || preferred != "FFmpeg" };
         }
-        measurements ??= await HdrFrameMeasurements.ReadAsync(_runner, RequireTool("ffprobe.exe"),
-            RequireTool("ffmpeg.exe"), Path.GetFullPath(input), token);
+        async Task<HdrFrameMeasurements> ReadLuminanceAsync(string path, int? streamIndex = null, int? expectedFrames = null)
+        {
+            bool legacy = DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotLegacyComparison;
+            bool extra = DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotPixelPeak || legacy;
+            if (!extra || preferred == "FFmpeg")
+                return await ReadSelectedAsync(path, streamIndex, expectedFrames);
+
+            // Start the independent FFmpeg pass immediately. Reuse it if the
+            // preferred analyzer falls back to FFmpeg.
+            var parallelFrames = HdrFrameMeasurements.ReadAsync(_runner, RequireTool("ffprobe.exe"),
+                RequireTool("ffmpeg.exe"), Path.GetFullPath(path), token, streamIndex, legacy);
+            var selectedTask = ReadSelectedAsync(path, streamIndex, expectedFrames, parallelFrames);
+            await Task.WhenAll(selectedTask, parallelFrames);
+            var selected = await selectedTask;
+            if (selected.Backend == HdrAnalysisBackend.Ffmpeg) return selected;
+            var peaks = await parallelFrames;
+            if (peaks.Frames.Count != selected.Frames.Count)
+                throw new InvalidDataException(T("HDR pixel peaks could not be aligned with the video frames."));
+            return selected with { Frames = selected.Frames.Select((frame, i) => frame with
+            { Peak = peaks.Frames[i].Peak, LegacyAverage = peaks.Frames[i].LegacyAverage }).ToArray() };
+        }
+        async Task<HdrFrameMeasurements> ReadAllAsync()
+        {
+            if (timeline is null) return await ReadLuminanceAsync(input);
+            var frames = new List<HdrFrame>();
+            var clips = new Dictionary<(string Path, int StreamIndex), HdrFrameMeasurements>();
+            foreach (var part in timeline.Parts)
+            {
+                token.ThrowIfCancellationRequested();
+                var key = (part.Path, part.StreamIndex);
+                if (!clips.TryGetValue(key, out var clip))
+                {
+                    clip = await ReadLuminanceAsync(part.Path, part.StreamIndex, part.FrameCount);
+                    clips.Add(key, clip);
+                }
+                if (clip.Frames.Count != part.FrameCount)
+                    throw new InvalidDataException(T("The Blu-ray playlist metadata could not be aligned with the video frames."));
+                frames.AddRange(clip.Frames.Skip(part.First).Take(part.End - part.First));
+            }
+            return new HdrFrameMeasurements(frames)
+            {
+                UsedFallback = usedFallback || clips.Values.Any(c => c.UsedFallback),
+                Backend = useCm ? HdrAnalysisBackend.CmAnalyze :
+                    clips.Values.Select(c => c.Backend).Distinct().Count() == 1
+                        ? clips.Values.First().Backend : HdrAnalysisBackend.Mixed
+            };
+        }
+        HdrFrameMeasurements measurements;
+        try { measurements = await ReadAllAsync(); }
+        catch (Exception ex) when (useCm && ex is not OperationCanceledException && !token.IsCancellationRequested)
+        {
+            _runner.Trace?.Invoke("HDR PLOT", "CM Analyze unavailable, using HDR Analyzer: " + ex.Message);
+            useCm = false;
+            usedFallback = true;
+            measurements = await ReadAllAsync();
+        }
         var details = new List<string>
         {
             PlotText.Format("Video: {0}", video?.Resolution is { Length: > 0 } resolution ? resolution : "HDR"),
             PlotText.Format("Frames: {0}", measurements.Frames.Count),
-            "", "",
+            PlotText.Format("Analysis tool: {0}", measurements.BackendLabel + (measurements.UsedFallback ? " (fallback)" : "")),
+            PlotText.Format("Measurement: {0}", measurements.Backend == HdrAnalysisBackend.CmAnalyze
+                ? "HDR10 BDA MaxFALL per frame" : "Linear luminance per frame"),
+            DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotLegacyComparison ? "MaxRGB average: FFmpeg, PQ decoded" :
+                DDVT.Toolset.Core.Settings.ProcessingSettings.HdrPlotPixelPeak ? "Pixel peak: FFmpeg linear luminance" : "",
             PlotText.Format("Mastering display luminance: {0}", video?.MasteringLuminance ?? "N/A")
         };
         await HdrPlotRenderer.RenderAsync(measurements, intermediate, Path.GetFullPath(outputPath),

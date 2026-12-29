@@ -21,6 +21,13 @@ public partial class MainWindow
 
     private void RefreshOptionsUpdateDots()
     {
+        if (NavOptionsUpdateDot is not null)
+        {
+            NavOptionsUpdateText.Text = T(!_toolsUpdateAvailable && !_mkvUpdateAvailable &&
+                (_missingMkvTools || _missingOtherTools) ? "Tools missing" : "Updates available");
+            NavOptionsUpdateDot.Visibility = SimulateAllUpdateLights || _mkvUpdateAvailable ||
+                _toolsUpdateAvailable || _missingMkvTools || _missingOtherTools ? Visibility.Visible : Visibility.Hidden;
+        }
         if (_optionsUpdateDots.TryGetValue("Folders", out var folders))
             folders.Visibility = SimulateAllUpdateLights || _mkvUpdateAvailable || _missingMkvTools ? Visibility.Visible : Visibility.Hidden;
         if (_optionsUpdateDots.TryGetValue("Tools", out var tools))
@@ -65,6 +72,7 @@ public partial class MainWindow
         StatusFooterBorder.Visibility = Visibility.Collapsed;
         HighlightNavigation("Options");
         OptionsPanel.Children.Clear();
+        TextShadowRules.SetDisabled(OptionsPanel, true);
 
         _optionsSaveError = false;
         var initializationError = AppSettings.EnsureOptions();
@@ -150,7 +158,7 @@ public partial class MainWindow
             categories.Add((button, page, label));
             button.Click += (_, _) => SelectCategory(page, label);
         }
-        var optionsTitle = new TextBlock { Text = T("Options"), FontSize = 36,
+        var optionsTitle = new TextBlock { Text = T("Options"), FontSize = 16,
             FontWeight = FontWeights.Bold };
         optionsTitle.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
         OptionsPanel.Children.Add(optionsTitle);
@@ -171,6 +179,7 @@ public partial class MainWindow
         BindOptionToggle(rememberOutput, "RememberLastOutputFolder");
         rememberOutput.Checked += (_, _) => OutputFolderPreference.ResetSession();
         rememberOutput.Unchecked += (_, _) => OutputFolderPreference.ResetSession();
+        Action? refreshTempCache = null;
         foreach (var (key, label, fallback) in new (string,string,string)[]
         {
             ("Temp", "Temporary folder", ""),
@@ -183,7 +192,7 @@ public partial class MainWindow
             var row = new DockPanel();
             var box = new TextBox { Text = key == "Temp" ? (string.IsNullOrWhiteSpace(Read(key, fallback)) ? System.IO.Path.Combine(DDVT.Toolset.Core.Settings.AppSettings.ExecutableDirectory, "temp") : Read(key, fallback)) : key == "Mkv" ? DDVT.Toolset.Core.Tools.MkvToolNixUpdater.TargetDirectory(Read(key, fallback)) : Read(key, fallback), MinHeight = 36,
                 Style = (Style)FindResource("DdvtNumericInput"), ToolTip = T("Leave empty to use the default folder.") };
-            group.Children.Add(new TextBlock { Text = T(label), Margin = new Thickness(0,10,0,10) });
+            group.Children.Add(new TextBlock { Text = T(label), FontSize = 12, Margin = new Thickness(0,10,0,10) });
             var browse = new Button { Content = T("Browse…"), Margin = new Thickness(5), MinWidth = 100,
                 ToolTip = OptionTooltips.Text("OptionBrowse") };
             browse.Click += (_, _) =>
@@ -204,11 +213,13 @@ public partial class MainWindow
             DockPanel.SetDock(browse, Dock.Right);
             row.Children.Add(reset); row.Children.Add(browse); row.Children.Add(box);
             group.Children.Add(row);
+            if (key == "Temp") refreshTempCache = AddSessionTempCacheOptions(group);
             if (key == "Output") group.Children.Add(rememberOutput);
             if (key == "Mkv") AddMkvFolderHeader(group, box);
             box.TextChanged += (_, _) =>
             {
                 SaveOption(key, box.Text.Trim());
+                if (key == "Temp") refreshTempCache?.Invoke();
                 if (key == "Output") OutputFolderPreference.ResetSession();
                 if (key == "Mkv") _ = RefreshMissingToolIndicatorsAsync();
             };
@@ -435,7 +446,58 @@ public partial class MainWindow
         processingGroup.Children.Add(discardSingles);
         ProcessingHeading("Parallel batch processing");
         processingGroup.Children.Add(batchPanel);
-        ProcessingHeading("Analysis & memory");
+        OptionGroup(analysisGroup, "HDR Plot");
+        var hdrMethod = new ComboBox
+        {
+            Style = (Style)FindResource("DdvtComboBox"), Margin = new Thickness(5),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ToolTip = new ToolTip { Content = new TextBlock
+            {
+                Text = T("Select the preferred HDR plot analysis method. If it fails, DDVT tries the next available method. CM Analyze converts the video to temporary ProRes and may take hours and require substantial disk space."),
+                TextWrapping = TextWrapping.Wrap, MaxWidth = 430
+            } }
+        };
+        ToolTipService.SetShowDuration(hdrMethod, 30000);
+        foreach (var item in new[] {
+            ("HdrAnalyzer", "HDR Analyzer (very fast, CUDA support)"),
+            ("FFmpeg", "FFmpeg (slow, slightly more accurate)"),
+            ("CmAnalyze", "cm_analyze (certified Dolby tool, extremely slow, requires ProRes conversion)") })
+            hdrMethod.Items.Add(new ComboBoxItem { Content = T(item.Item2), Tag = item.Item1 });
+        hdrMethod.SelectedIndex = ProcessingSettings.HdrPlotAnalysisMethod switch { "FFmpeg" => 1, "CmAnalyze" => 2, _ => 0 };
+        hdrMethod.SelectionChanged += (_, _) =>
+        {
+            if (hdrMethod.SelectedItem is ComboBoxItem item) SaveOption("HdrPlotAnalysisMethod", (string)item.Tag);
+        };
+        analysisGroup.Children.Add(new TextBlock { Text = T("HDR plot analysis method"), Style = (Style)FindResource("DdvtHeadingDescription") });
+        analysisGroup.Children.Add(hdrMethod);
+        var hdrVariant = new ComboBox
+        {
+            Style = (Style)FindResource("DdvtComboBox"), Margin = new Thickness(5),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ToolTip = new ToolTip { Content = new TextBlock
+            {
+                Text = T("Choose what the HDR plot shows. Purple is the average perceived luminance of the frame. The comparison adds the average of the brightest RGB channel per pixel in light units after PQ decoding. Pixel peak shows the brightest individual pixel. Extra curves may require an FFmpeg pass with HDR Analyzer or CM Analyze."),
+                TextWrapping = TextWrapping.Wrap, MaxWidth = 430
+            } }
+        };
+        ToolTipService.SetShowDuration(hdrVariant, 30000);
+        foreach (var item in new[] {
+            ("Average", "Luminance only (purple)", "Shows the weighted average luminance of all pixels in each frame. This is the fast default view."),
+            ("AverageAndLegacy", "Luminance vs. MaxRGB average (purple / light blue)", "Compares weighted luminance with the brightest RGB channel per pixel, averaged after PQ decoding. Light blue can be higher for saturated colors."),
+            ("AverageAndPeak", "Luminance and pixel peak (purple / light blue)", "Shows the frame average in purple and the brightest individual pixel in light blue. A single bright pixel can raise the peak.") })
+        {
+            var choice = new ComboBoxItem { Content = T(item.Item2), Tag = item.Item1,
+                ToolTip = new ToolTip { Content = new TextBlock { Text = T(item.Item3), TextWrapping = TextWrapping.Wrap, MaxWidth = 430 } } };
+            ToolTipService.SetShowDuration(choice, 30000);
+            hdrVariant.Items.Add(choice);
+        }
+        hdrVariant.SelectedIndex = ProcessingSettings.HdrPlotLegacyComparison ? 1 : ProcessingSettings.HdrPlotPixelPeak ? 2 : 0;
+        hdrVariant.SelectionChanged += (_, _) =>
+        {
+            if (hdrVariant.SelectedItem is ComboBoxItem item) SaveOption("HdrPlotVariant", (string)item.Tag);
+        };
+        analysisGroup.Children.Add(new TextBlock { Text = T("HDR plot variant") });
+        analysisGroup.Children.Add(hdrVariant);
         OptionGroup(analysisGroup, "MediaInfo");
         var translateMediaInfo = new ToggleButton
         {
@@ -932,6 +994,40 @@ public partial class MainWindow
         };
         group.Children.Add(new TextBlock { Text = T("Design"), Style = (Style)FindResource("DdvtOptionGroupTitle"), Margin = new Thickness(0,20,0,0) });
         group.Children.Add(colorTheme);
+        var automaticUiScaling = new ToggleButton
+        {
+            Style = (Style)FindResource("Rocker"), Content = T("Automatic UI scaling"),
+            IsChecked = bool.TryParse(Read("AutomaticUiScaling", "False"), out bool scalingEnabled) && scalingEnabled,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0,10,0,0),
+            ToolTip = T("Scale the interface to the available screen area. When disabled, Windows DPI scaling remains active.")
+        };
+        BindOptionToggle(automaticUiScaling, "AutomaticUiScaling");
+        automaticUiScaling.Checked += (_, _) => DdvtDisplayScaling.SetEnabled(true);
+        automaticUiScaling.Unchecked += (_, _) => DdvtDisplayScaling.SetEnabled(false);
+        group.Children.Add(automaticUiScaling);
+        var resizeContentScaling = new ToggleButton
+        {
+            Style = (Style)FindResource("Rocker"), Content = T("Scale content when resizing windows"),
+            IsChecked = bool.TryParse(Read("ResizeContentScaling", "True"), out bool resizeEnabled) ? resizeEnabled : true,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0,10,0,0),
+            ToolTip = T("Scale text, buttons and badges when a window is resized. When disabled, content keeps its size. Windows DPI scaling remains active.")
+        };
+        BindOptionToggle(resizeContentScaling, "ResizeContentScaling");
+        resizeContentScaling.Checked += (_, _) => DdvtDisplayScaling.SetResizeScaling(true);
+        resizeContentScaling.Unchecked += (_, _) => DdvtDisplayScaling.SetResizeScaling(false);
+        group.Children.Add(resizeContentScaling);
+        var resetWindowSizes = new Button
+        {
+            Content = T("Reset window sizes"), Margin = new Thickness(5),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            ToolTip = T("Clear saved window sizes and positions. Defaults will be used the next time windows are opened.")
+        };
+        resetWindowSizes.Click += (_, _) =>
+        {
+            string? error = AdaptiveWindowSizing.ResetSavedLayouts();
+            if (error is not null) OptionsError(error);
+        };
+        group.Children.Add(resetWindowSizes);
         var saveDesign = new Button
         {
             Content = DdvtActionIcons.Save(), Style = (Style)FindResource("DdvtIconButton"),
@@ -1056,6 +1152,17 @@ public partial class MainWindow
             WindowsIntegration.ShortcutsEnabled, WindowsIntegration.SetShortcutsEnabled);
         AddWindowsSwitch("Send to DDVT-Toolset", "Add DDVT-Toolset to the Windows Explorer Send to menu so selected files can be opened in DDVT.",
             WindowsIntegration.SendToEnabled, WindowsIntegration.SetSendToEnabled);
+        Heading("Extra functions", "Configure additional DDVT functions.");
+        OptionGroup(group, "DDVT updates");
+        var ddvtUpdatePrompt = new ToggleButton
+        {
+            Style = (Style)FindResource("Rocker"), Content = T("DDVT update prompt at startup"),
+            IsChecked = !bool.TryParse(Read("DdvtUpdatePrompt", "True"), out bool prompt) || prompt,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0,10,0,0),
+            ToolTip = T("Show a confirmation dialog when a DDVT update is available at startup. When disabled, the logo indicator still pulses and opens the dialog on click.")
+        };
+        BindOptionToggle(ddvtUpdatePrompt, "DdvtUpdatePrompt");
+        group.Children.Add(ddvtUpdatePrompt);
         Heading("Diagnostics", "Configure diagnostic output in the session log.");
         OptionGroup(group, "Logs");
         var debug = new ToggleButton

@@ -17,8 +17,8 @@ public partial class MainWindow
         var resets = new List<(string, string)>();
         var preferences = new List<(string, string)>();
         void Reset(string option, string reason) => resets.Add((option, reason));
-        bool sourceHdr = source.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase);
-        bool donorHdr = donor?.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase) == true;
+        bool sourceHdr = source.HasHdr10Plus;
+        bool donorHdr = donor?.HasHdr10Plus == true;
         bool sourceDv = source.HasDolbyVision && source.RpuInspection != RpuInspection.Failed;
         bool donorDv = donor?.HasDolbyVision == true && donor.RpuInspection != RpuInspection.Failed;
         var tools = new ToolLocator();

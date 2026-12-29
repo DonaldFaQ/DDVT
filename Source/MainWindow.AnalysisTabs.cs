@@ -20,7 +20,6 @@ public partial class MainWindow
     private int _analysisDisplayGeneration;
     private bool _analysisDisplayOwned, _updatingAnalysisTabs;
     private string? _selectedAnalysisPath;
-    private bool _focusedAnalysisShowsVideo = true, _focusedAnalysisShowsRpu = true;
 
     private void InitializeAnalysisTabs()
     {
@@ -71,7 +70,6 @@ public partial class MainWindow
             // Scene-cut analysis still owns the footer between its individual steps.
             if (IsCurrentModuleSceneCutRunning() || _mediaInfoOperationInProgress) return;
             QueueIdleBadge();
-            RestoreAnalysisStageLayout();
             if (TryRestoreMeasuredAreaFooter()) return;
             if (RenderModuleResults()) return;
             if (_analysisFooterFinalized) { RestoreFinalizedAnalysisFooter(); return; }
@@ -86,7 +84,6 @@ public partial class MainWindow
             RpuProgressBar.IsIndeterminate = false;
             StatusProgressText.Text = string.Empty;
             if (CompletedLetterboxPanel.Visibility != Visibility.Visible)
-                AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -134,18 +131,12 @@ public partial class MainWindow
         _analysisFooterFinalized = false;
         var latest = source.Latest;
         bool isSource = string.Equals(source.Path, InputPath.Text.Trim(), StringComparison.OrdinalIgnoreCase);
-        _focusedAnalysisShowsVideo = source.Has(AnalysisKind.Video) || (isSource && source.Has(AnalysisKind.Letterbox));
-        _focusedAnalysisShowsRpu = source.Has(AnalysisKind.Rpu) || _focusedAnalysisShowsVideo;
         int stage = latest.Kind switch { AnalysisKind.Video => 0, AnalysisKind.Rpu => 1, _ => 2 };
         CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
         AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
         AnalysisStatusHeaderContent.Visibility = Visibility.Visible;
         StatusProgressPanel.Visibility = Visibility.Visible;
-        VideoStageLabel.Text = T("VIDEO");
-        RpuStageLabel.Text = T("RPU");
-        
         SetAnalysisStages(stage, failedStage: source.Activities.Values.Any(a => a.Kind == AnalysisKind.Rpu && a.Failed) ? 1 : null, rpuAbsent: source.Activities.Values.Any(a => a.Kind == AnalysisKind.Rpu && a.Skipped));
-        ApplyAnalysisStageLayout();
         RpuProgressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
         RpuProgressBar.Visibility = Visibility.Visible;
         RpuProgressBar.IsIndeterminate = latest.Progress is null;
@@ -216,21 +207,4 @@ public partial class MainWindow
         _ => T("Analyzing Active Area …")
     };
 
-    private void ApplyAnalysisStageLayout()
-    {
-        VideoStageCard.Visibility = _focusedAnalysisShowsVideo ? Visibility.Visible : Visibility.Collapsed;
-        RpuStageCard.Visibility = _focusedAnalysisShowsRpu ? Visibility.Visible : Visibility.Collapsed;
-        var columns = AnalysisStagesPanel.ColumnDefinitions;
-        columns[0].Width = new GridLength(_focusedAnalysisShowsVideo ? 1 : 0, GridUnitType.Star);
-        columns[1].Width = new GridLength(_focusedAnalysisShowsVideo && _focusedAnalysisShowsRpu ? 30 : 0);
-        columns[2].Width = new GridLength(_focusedAnalysisShowsRpu ? 1 : 0, GridUnitType.Star);
-        foreach (var child in AnalysisStagesPanel.Children.OfType<TextBlock>())
-            child.Visibility = columns[Grid.GetColumn(child)].Width.Value > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void RestoreAnalysisStageLayout()
-    {
-        _focusedAnalysisShowsVideo = _focusedAnalysisShowsRpu = true;
-        ApplyAnalysisStageLayout();
-    }
 }

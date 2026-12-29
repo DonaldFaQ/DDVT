@@ -29,6 +29,7 @@ public partial class App : Application
                 if (selection.ShowDialog() != true || selection.Selected is not { } playlist) return null;
                 string clip = await Task.Run(() => disc.Resolve(playlist));
                 BluRayPlaylists.MarkClip(clip, source, playlist);
+                if (!await BluRayPlaylistSelection.SelectStreamAsync(status, clip)) return null;
                 var (_, result) = await VideoSession.GetDetachedAsync(
                     new VideoAnalyzer(new ToolLocator(), new ProcessRunner()), clip, analysisStatus: status.Report);
                 if (!VideoAnalyzer.HasVideoStream(result.VideoTracks)) throw new UnsupportedVideoInputException();
@@ -221,6 +222,8 @@ public partial class App : Application
         _windowReady = true;
         while (_pendingLaunches.TryDequeue(out var launch)) ReceiveLaunch(launch);
         ShutdownMode = ShutdownMode.OnLastWindowClose;
+        _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            new Action(() => ChangelogAfterUpdate.ShowIfPending(MainWindow)));
     }
 
     protected override void OnExit(ExitEventArgs e)

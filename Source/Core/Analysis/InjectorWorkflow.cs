@@ -322,7 +322,7 @@ public sealed class InjectorWorkflow
                 else
                     await RunChecked(Need("mp4box.exe"), new[] { "-add", video + ":fps=" + fps, "-new", stagedOutput }, cancellationToken);
             }
-            else if (ext == ".mkv")
+            else if (outputExt == ".mkv")
             {
                 await RunChecked(Need("mkvmerge.exe"), new[] { "--gui-mode", "--ui-language", "en", "--priority", "higher", "--output", stagedOutput, "--stop-after-video-ends", "--no-video", "(", input, ")", "--language", "0:und", "--compression", "0:none", "(", video, ")", "--track-order", "1:0" }, cancellationToken);
             }

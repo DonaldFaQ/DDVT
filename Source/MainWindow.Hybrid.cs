@@ -10,6 +10,7 @@ namespace DDVT.Toolset;
 public partial class MainWindow
 {
     private bool _hybridDvInitialized, _hybridHdrInitialized, _configuringHybridModes, _hybridHdrModeChosen, _hybridBatchDefaultsApplied;
+    private bool _hybridBatchStarting;
     private bool? _hybridSingleSceneFix;
     private DvChoice? _preferredHybridDv;
     private bool _hybridDvExplicit, _hybridHdrExplicit;
@@ -28,8 +29,14 @@ public partial class MainWindow
         SelectedDv != DvChoice.Off || (HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Video.HasDolbyVision) : _hybridVideo?.HasDolbyVision == true) ||
         SourceHasHdr || UseDonorHdr || HybridMux.IsChecked == true ||
         HybridBatchMode && HybridHdr.IsChecked == true;
-    private bool SourceHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Hdr10Plus) : _hybridVideo?.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase) == true;
-    private bool DonorHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Donor?.Hdr10Plus == true) : _hybridDonor?.DetectedFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase) == true;
+    private bool HybridSelectedAssignmentsValid()
+    {
+        if (!HybridTwoFolders) return true;
+        var selected = HybridPairs().Select(pair => pair.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return HybridAssigned.Where(pair => selected.Contains(pair.Source.Path)).All(pair => pair.IsValid);
+    }
+    private bool SourceHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Source.Hdr10Plus) : _hybridVideo?.HasHdr10Plus == true;
+    private bool DonorHasHdr => HybridTwoFolders ? HybridAssigned.Any(p => p.Donor?.Hdr10Plus == true) : _hybridDonor?.HasHdr10Plus == true;
 
     private void ConfigureHybridHdr()
     {
@@ -173,11 +180,26 @@ public partial class MainWindow
     {
         if (HybridBatchMode)
         {
-            try { await RunHybridBatchAsync(); }
+            if (_hybridBatchStarting || _activeOperationCount > 0) return;
+            _hybridBatchStarting = true;
+            HybridStart.IsEnabled = false;
+            try
+            {
+                WorkflowStatus(1, T("Checking outputs …"), true);
+                // Let WPF render the status before the potentially slow file and disk checks.
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                await RunHybridBatchAsync();
+            }
             catch (Exception ex)
             {
                 ClearHybridPairingStatus();
                 ToolMessageDialog.Show(this, ex.Message, T("Hybrid"), ToolMessageKind.Error);
+            }
+            finally
+            {
+                _hybridBatchStarting = false;
+                UpdateHybridAvailability();
+                if (_activeOperationCount == 0) QueueIdleBadge();
             }
             return;
         }
@@ -216,7 +238,7 @@ public partial class MainWindow
 
             SetOperationRunning(true); started = true;
             HybridOptions.IsEnabled = false;
-            ConfigureWorkflowFooter(T("INJECTION"));
+            ConfigureWorkflowFooter();
             WorkflowStatus(1, T("Analyzing Dolby Vision …"), true);
             await RunHybridFileAsync(input, donor, output, _hybridVideo, _hybridDonor, delay, token,
                 approved.Contains(Path.GetFullPath(output)), logStep: fileReport.Step, logReset: fileReport.ResetOption);
@@ -285,14 +307,23 @@ public partial class MainWindow
                 long frames = ProgressFrames(sourceVideo);
                 double duration = sourceVideo.DurationSeconds;
                 int lastPercent = -1;
-                runner.CommandStarting += (_, _) => Interlocked.Exchange(ref lastPercent, -1);
+                int progressStep = 0;
+                runner.CommandStarting += (_, _) =>
+                {
+                    Interlocked.Increment(ref progressStep);
+                    Interlocked.Exchange(ref lastPercent, -1);
+                };
                 runner.OutputReceived += (_, e) =>
                 {
+                    int step = Volatile.Read(ref progressStep);
                     string tool = Path.GetFileNameWithoutExtension(e.ExecutablePath).ToLowerInvariant();
                     if (ReadToolProgress(tool, e.Text, frames, duration) is not double value) return;
                     int percent = (int)Math.Clamp(value, 0, 100);
                     if (Interlocked.Exchange(ref lastPercent, percent) == percent) return;
-                    Dispatcher.BeginInvoke(new Action(() => progress(percent)));
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (step == Volatile.Read(ref progressStep)) progress(percent);
+                    }));
                 };
             }
             runner.Trace = (kind, detail) =>
@@ -365,14 +396,29 @@ public partial class MainWindow
             ActiveArea? area = plan is not null ? plan.Area : pair is not null ? (edit ? pair.EditedArea : null) : !edit || HybridAreaEnabled.IsChecked != true ? null :
                 HybridAreaMode.SelectedIndex == 0 ? sourceVideo.DetectedAreaValues :
                 ReadManualActiveArea(HybridLeft, HybridTop, HybridRight, HybridBottom);
-            var request = new InjectorRequest(input, output, rpu, importHdr ? donorJson : null, area, delay,
+            bool sourceIsMp4 = Path.GetExtension(input).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
+            bool mp4Selected = (plan?.Mux ?? HybridMux.IsChecked == true) && sourceIsMp4;
+            bool convertMp4 = mp4Selected && (HybridMp4Audio.IsChecked == true || HybridFakeP5.IsChecked == true);
+            if (convertMp4 && string.Equals(Path.GetFullPath(input), Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(T("Output must not overwrite the source video."));
+            string intermediate = convertMp4 ? Path.Combine(temp.DirectoryPath, "hybrid" + Path.GetExtension(input)) : output;
+            var request = new InjectorRequest(input, intermediate, rpu, importHdr ? donorJson : null, area, delay,
                 RemoveHdr10Plus: removeHdr, DvProfile: dv is DvChoice.Import or DvChoice.GenerateSource or DvChoice.GenerateDonor ? 8 : null, VideoAnalysis: sourceVideo,
                 RemoveDv: sourceVideo.HasDolbyVision && dv is DvChoice.Import or DvChoice.GenerateSource or DvChoice.GenerateDonor, PreserveSource: true, RpuDelay: dv == DvChoice.GenerateSource ? 0 : delay,
                 GenerationJson: generation, HdrToDvConfig: generation is null ? null : DemuxWorkflow.GenerationConfig(sourceVideo, HybridCm.SelectedIndex == 0),
                 TargetFps: plan is not null ? plan.Fps : HybridFpsEnabled.IsChecked == true ? HybridFps.SelectedIndex switch { 0 => "24000/1001", 1 => "24", 2 => "25", _ => null } : null, L6Mode: plan is not null ? plan.L6Mode : edit && CanUseHybridL6 && HybridL6Enabled.IsChecked == true ? HybridL6.SelectedIndex + 1 : 0, FixSceneCuts: plan is not null ? plan.FixScenes : edit && (pair is null ? HybridSceneFix.IsChecked == true : pair.SceneDelay.HasValue), MuxContainer: plan?.Mux ?? HybridMux.IsChecked == true);
             stage?.Invoke(T("Injecting metadata …"));
-                await new InjectorWorkflow(tools, runner).RunAsync(request, token, muxing: () => { logStep?.Invoke("Starting output muxing"); if (plan is null) WorkflowStatus(2, request.MuxContainer ? T("Muxing output …") : T("Saving"), true); stage?.Invoke(request.MuxContainer ? T("Muxing output …") : T("Saving")); }, overwriteApproved: overwrite, stepCompleted: logStep,
+                await new InjectorWorkflow(tools, runner).RunAsync(request, token, muxing: () => { logStep?.Invoke("Starting output muxing"); if (plan is null) WorkflowStatus(2, request.MuxContainer ? T("Muxing output …") : T("Saving"), true); stage?.Invoke(request.MuxContainer ? T("Muxing output …") : T("Saving")); }, overwriteApproved: convertMp4 ? false : overwrite, stepCompleted: logStep,
                     copyProgress: progress is null ? null : value => Dispatcher.BeginInvoke(new Action(() => progress(value))));
+            if (convertMp4)
+            {
+                var convertedVideo = await new VideoAnalyzer(tools, runner, "Hybrid").AnalyzeAsync(intermediate, token, analyzeActiveArea: false);
+                var identity = await new MediaFileIdentityProvider().CreateAsync(intermediate, token);
+                var options = new Mp4OptionsData(HybridMp4Audio.IsChecked == true ? HybridMp4AudioMode.SelectedIndex + 1 : 0,
+                    HybridFakeP5.IsChecked == true && convertedVideo.RpuProfile.StartsWith("8", StringComparison.Ordinal));
+                await new RemoverWorkflow(tools, runner).RunAsync(new RemoverSource(identity, convertedVideo), new Removal(),
+                    output, overwrite, _ => stage?.Invoke(T("Muxing output …")), _ => { }, token, options, allowMp4Input: sourceIsMp4);
+            }
     }
 
 }
@@ -444,8 +490,7 @@ public partial class MainWindow
         CheckHybridBatchNotice();
         HybridPanel.Visibility = Visibility.Visible;
         _beforeWorkflow = CaptureMediaInfoFooter();
-        ConfigureWorkflowFooter(T("RPU"));
-        VideoStageLabel.Text = T("VIDEO"); RpuStageLabel.Text = T("RPU"); 
+        ConfigureWorkflowFooter();
         InputHeading.FontSize = 16;
         InputHeading.Text = T("Source video or folder");
         InputHelp.Visibility = ModuleNote.Visibility = Visibility.Collapsed;
@@ -469,13 +514,23 @@ public partial class MainWindow
         HybridSceneFix.Content = T("Fix RPU scene-cut flags");
         HybridL6Enabled.Content = T("Level 6 Metadata");
         HybridL6Video.Content = T("Video to RPU"); HybridL6Rpu.Content = T("RPU to Video");
-        HybridMux.Content = T("Mux into new container");
+        HybridMux.Content = T("Mux into container");
+        HybridMux.ToolTip = T("Keep the source container. MP4 options apply only to MP4 sources.");
+        HybridMp4Audio.Content = T("Convert audio");
+        HybridMp4Audio.ToolTip = HybridMp4AudioMode.ToolTip = OptionTooltips.Text("ConvertAudio");
+        HybridFakeP5.Content = T("Fake Profile 5");
+        HybridFakeP5.ToolTip = OptionTooltips.Text("FakeProfile");
 
         HybridBrowseOutput.Content = T("Change output folder …");
         HybridStart.Content = T("Start");
         HybridReset.Content = T("Reset");
         UpdateHybridOutput();
         AfterModuleSwitch(() => { ScheduleHybridAnalysis(sourceChanged: true); ScheduleHybridAnalysis(sourceChanged: false); });
+    }
+
+    private void HybridMp4Changed(object sender, RoutedEventArgs e)
+    {
+        if (IsInitialized && _currentModule == "Hybrid") UpdateHybridOutput();
     }
 
     private void HybridMuxChanged(object sender, RoutedEventArgs e)
@@ -554,6 +609,19 @@ public partial class MainWindow
         UpdateRpuEditorAvailability();
         if (_hybridResetting || !IsInitialized || HybridOutputSection is null || HybridStart is null || HybridDv is null || HybridHdr is null) return;
         UpdateHybridBatchHdrAvailability();
+        if (HybridMp4Options is not null)
+        {
+            var extensions = (HybridBatchMode ? HybridPairs().Select(pair => pair.Source) : new[] { InputPath.Text.Trim() })
+                .Where(File.Exists).Select(Path.GetExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool hasMp4Source = extensions.Contains(".mp4");
+            bool mixedContainers = hasMp4Source && extensions.Contains(".mkv");
+            HybridMux.Content = mixedContainers
+                ? T("MKV / MP4 · Mux into container") : T("Mux into container");
+            HybridMp4Audio.Content = mixedContainers ? T("MP4 · Convert audio") : T("Convert audio");
+            HybridFakeP5.Content = mixedContainers ? T("MP4 · Fake Profile 5") : T("Fake Profile 5");
+            HybridMux.ToolTip = T("Keep the source container. MP4 options apply only to MP4 sources.");
+            HybridMp4Options.Visibility = hasMp4Source ? Visibility.Visible : Visibility.Collapsed;
+        }
         if (HybridBatchMode)
         {
             if (HybridDelayEnabled.IsChecked == true) HybridDelayEnabled.IsChecked = false;
@@ -580,20 +648,52 @@ public partial class MainWindow
         static bool IsVideo(string path) => File.Exists(path.Trim()) &&
             Path.GetExtension(path.Trim()).ToLowerInvariant() is ".mkv" or ".mp4";
         bool ready = !HybridInputKindsConflict && (HybridBatchMode
-            ? _activeOperationCount == 0 && HybridPairs().Length > 0 && HybridAssigned.All(pair => pair.IsValid) && HasHybridAction
+            ? _activeOperationCount == 0 && HybridPairs().Length > 0 && HybridSelectedAssignmentsValid() && HasHybridAction
             : _activeOperationCount == 0 && !IsHybridProfile5(_hybridVideo) && IsVideo(HybridInputFile(true)) && (HybridInputFile(false).Length == 0 || IsVideo(HybridInputFile(false))) &&
               HasHybridAction && _hybridVideo is not null && (HybridAreaEnabled.IsChecked != true || HybridAreaMode.SelectedIndex != 0 || _hybridVideo.DetectedAreaValues is not null) && (HybridInputFile(false).Length == 0 || _hybridDonor is not null));
         HybridOutputSection.IsEnabled = ready;
-        HybridStart.IsEnabled = ready && (HybridBatchMode ? Directory.Exists(HybridOutput.Text.Trim()) : !string.IsNullOrWhiteSpace(HybridOutput.Text));
+        HybridStart.IsEnabled = !_hybridBatchStarting && ready && !(HybridBatchMode && HybridHasDuplicateNames()) && (HybridBatchMode ? Directory.Exists(HybridOutput.Text.Trim()) : !string.IsNullOrWhiteSpace(HybridOutput.Text));
         RefreshHybridOutputPreview();
     }
 
-    private string HybridBatchOutputName(string source) =>
-        Path.GetFileNameWithoutExtension(source) + "_[Hybrid]" +
-        (HybridMux.IsChecked == true || HybridAssigned.Any(pair =>
-            string.Equals(pair.Source.Path, source, StringComparison.OrdinalIgnoreCase) && pair.Donor is null && pair.Source.Hdr10Plus)
-            ? Path.GetExtension(source) : ".hevc");
+    private HashSet<string> HybridDuplicatePairSources((string Source, string Donor)[] pairs)
+    {
+        var duplicates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string PairName(string source) => (HybridAssigned.FirstOrDefault(p =>
+            string.Equals(p.Source.Path, source, StringComparison.OrdinalIgnoreCase))?.Title
+            ?? Path.GetFileNameWithoutExtension(source)).Trim();
+        foreach (var group in pairs.GroupBy(p => PairName(p.Source), StringComparer.OrdinalIgnoreCase)
+            .Concat(pairs.GroupBy(p => HybridBatchOutputName(p.Source), StringComparer.OrdinalIgnoreCase)))
+            if (group.Count() > 1)
+                foreach (var pair in group.Skip(1)) duplicates.Add(pair.Source);
+        return duplicates;
+    }
 
+    private bool HybridHasDuplicateNames()
+    {
+        var selected = HybridPairs();
+        return HybridDuplicatePairSources(selected).Count > 0;
+    }
+    private string HybridBatchOutputName(string source)
+    {
+        string title = HybridAssigned.FirstOrDefault(pair => string.Equals(pair.Source.Path, source, StringComparison.OrdinalIgnoreCase))?.Title
+            ?? Path.GetFileNameWithoutExtension(source);
+        string extension = HybridMux.IsChecked == true ? Path.GetExtension(source).ToLowerInvariant() : ".hevc";
+        if (HybridMux.IsChecked != true && HybridAssigned.Any(pair =>
+            string.Equals(pair.Source.Path, source, StringComparison.OrdinalIgnoreCase) && pair.Donor is null && pair.Source.Hdr10Plus))
+            extension = Path.GetExtension(source);
+
+        string name = title + "_[Hybrid]" + extension;
+        string folder = HybridOutput.Text.Trim();
+        if (folder.Length == 0) return name;
+        // A previous result can itself be the metadata input. Protect all inputs.
+        var inputs = AllHybridPairs().SelectMany(pair => new[] { pair.Source, pair.Donor })
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (int suffix = 1; inputs.Contains(Path.GetFullPath(Path.Combine(folder, name))); suffix++)
+            name = title + $"_[Hybrid] ({suffix})" + extension;
+        return name;
+    }
     private void RefreshHybridOutputPreview()
     {
         if (HybridOutputPreview is null || HybridOutput is null || HybridMux is null) return;
@@ -630,7 +730,7 @@ public partial class MainWindow
             string input = Path.GetFullPath(InputPath.Text.Trim());
             if (!File.Exists(input)) return;
             HybridOutput.Text = Path.Combine(DDVT.Toolset.Core.Settings.OutputFolderPreference.GetInitialDirectory(input),
-                Path.GetFileNameWithoutExtension(input) + "_[Hybrid]" + (HybridMux.IsChecked == true ? Path.GetExtension(input) : ".hevc"));
+                Path.GetFileNameWithoutExtension(input) + "_[Hybrid]" + (HybridMux.IsChecked == true ? Path.GetExtension(input).ToLowerInvariant() : ".hevc"));
         }
         catch (ArgumentException) { }
         UpdateHybridAvailability();

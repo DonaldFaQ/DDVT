@@ -18,11 +18,11 @@ internal sealed class BluRayPlaylistWindow : Window
     {
         Owner = owner;
         Title = T("Select Blu-ray playlist");
-        Width = 600;
-        MinWidth = 500;
-        Height = 440;
+        AdaptiveWindowSizing.Initialize(this);
+        Width = MinWidth = MaxWidth = 500;
+        Height = MinHeight = MaxHeight = 340;
+        ResizeMode = ResizeMode.NoResize;
         Icon = owner.Icon;
-        MinHeight = 260;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = (Brush)Application.Current.FindResource("Panel");
         Foreground = (Brush)Application.Current.FindResource("TextMain");

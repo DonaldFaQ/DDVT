@@ -21,20 +21,34 @@ internal sealed class L5SceneCutTextButton : Button
     internal L5SceneCutTextButton(Action<long[]> loaded)
     {
         _loaded = loaded;
-        Width = Height = 36;
+        Width = Height = 40;
         HorizontalAlignment = HorizontalAlignment.Right;
         VerticalAlignment = VerticalAlignment.Bottom;
         Margin = new Thickness(0, 0, 8, 8);
         AllowDrop = true;
-        SetResourceReference(StyleProperty, "DdvtIconButton");
+        Style = L5EditorWindow.CreateMonitorIconButtonStyle();
+        Cursor = System.Windows.Input.Cursors.Hand;
         ToolTip = T("Load scene cuts from a text file.");
         _icon = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M 5,2 H 15 L 21,8 V 22 H 5 Z M 15,2 V 8 H 21 M 8,12 H 18 M 8,16 H 18 M 8,19 H 15"),
             StrokeThickness = 1.7, Stretch = Stretch.Uniform, Width = 19, Height = 20
         };
-        _icon.SetResourceReference(Shape.StrokeProperty, "TextMuted");
-        Content = _icon;
+        _icon.Stroke = Brushes.White;
+        _icon.StrokeStartLineCap = PenLineCap.Round;
+        _icon.StrokeEndLineCap = PenLineCap.Round;
+        _icon.StrokeLineJoin = PenLineJoin.Round;
+        var outline = new System.Windows.Shapes.Path
+        {
+            Data = _icon.Data, Stroke = Brushes.Black, StrokeThickness = 4,
+            Stretch = Stretch.Uniform, Width = 19, Height = 20,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round
+        };
+        var iconLayer = new Grid { Width = 24, Height = 24 };
+        iconLayer.Children.Add(outline);
+        iconLayer.Children.Add(_icon);
+        Content = iconLayer;
 
         Click += (_, _) => ChooseFile();
         PreviewDragOver += (_, e) =>
@@ -100,7 +114,8 @@ internal sealed class L5SceneCutTextButton : Button
 
     private void UpdatePulse()
     {
-        _icon.SetResourceReference(Shape.StrokeProperty, _frames.Length > 0 ? "SuccessText" : "TextMuted");
+        if (_frames.Length > 0) _icon.SetResourceReference(Shape.StrokeProperty, "SuccessText");
+        else _icon.Stroke = Brushes.White;
         BeginAnimation(OpacityProperty, _frames.Length > 0 && IsLoaded
             ? new DoubleAnimation(1, .55, TimeSpan.FromMilliseconds(850))
                 { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }

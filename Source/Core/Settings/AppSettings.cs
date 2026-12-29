@@ -47,6 +47,12 @@ public static class AppSettings
 
     public static JsonObject LoadModule(string module) =>
         TryRead()?["Modules"]?[module] as JsonObject ?? new JsonObject();
+    internal static string? ResetWindowLayouts() => Update(root =>
+    {
+        var modules = root["Modules"]!.AsObject();
+        modules.Remove("Window");
+        modules.Remove("AuxiliaryWindows");
+    });
     // Apply each embedded standard revision once, preserving non-design settings.
     internal static string? ApplyStandardDesignRevision(string revision)
     {
@@ -75,7 +81,7 @@ public static class AppSettings
         // Include the L5 frame buffer in the portable options schema.
         if (LoadModule("Options") is { } existing &&
             new[] { "Temp", "Mkv", "AutomaticSceneCuts", "VariableSceneCutSearch", "SceneCutSearchFrames", "RenderVideoPreview", "PlotDesign", "ColorTheme", "FfmpegParallelism", "ActiveAreaQuality", "DebugLogging", "FastMode", "StopAfterVideoEnds", "DiscardSingleHdr10PlusPairs", "PreferHybridBatchSourceDv", "PreferHybridBatchSourceHdr", "BatchParallelism", "AnalysisCacheLimitMb", "L5FrameBufferFrames", "AutomaticSceneCutMode", "RememberPositions", "Output", "Mp4BoxBuildMode", "Mp4BoxInstalledMode" }
-            .All(key => existing[key] != null) && existing["AutoConfigureBorders"] != null && existing["RememberLastOutputFolder"] != null) return null;
+            .All(key => existing[key] != null) && existing["AutoConfigureBorders"] != null && existing["RememberLastOutputFolder"] != null && existing["HdrPlotAnalysisMethod"] != null && existing["HdrPlotVariant"] != null) return null;
         return Update(root =>
         {
             var options = root["Modules"]!["Options"]!.AsObject();
@@ -91,6 +97,10 @@ public static class AppSettings
             options["FfmpegParallelism"] ??= 10;
             options["ActiveAreaQuality"] ??= 1;
             options["AutoConfigureBorders"] ??= true;
+            options.Remove("UseHdrAnalyzerCuda");
+            options["HdrPlotVariant"] ??= "Average";
+            options["HdrPlotAnalysisMethod"] ??= bool.TryParse(options["UseCmAnalyzeForHdrPlot"]?.ToString(), out bool oldCm) && oldCm ? "CmAnalyze" : "HdrAnalyzer";
+            options.Remove("UseCmAnalyzeForHdrPlot");
             options["RememberLastOutputFolder"] ??= true;
             options["Temp"] ??= "";
             options["Mkv"] ??= "";

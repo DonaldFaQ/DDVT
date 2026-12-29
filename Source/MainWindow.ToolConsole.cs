@@ -12,6 +12,7 @@ public partial class MainWindow
     {
         ToolConsoleButton.Visibility = ProcessingSettings.DebugLogging ? Visibility.Visible : Visibility.Collapsed;
         ToolConsoleButton.ToolTip = T("Open live tool output");
+        UpdateProcessStageWidth();
         if (!ProcessingSettings.DebugLogging)
         {
             _toolConsoleWindow?.Close();

@@ -12,9 +12,17 @@ public partial class ToolMessageWindow : Window
         ToolMessageKind kind, ToolMessageButtons buttons, bool overwrite = false, bool showDismissOption = false, bool commandLineHelp = false)
     {
         InitializeComponent();
+        AdaptiveWindowSizing.InitializeDialog(this, commandLineHelp);
+        if (!commandLineHelp)
+        {
+            SourceInitialized += (_, _) =>
+            {
+                double ownerWidth = (Owner ?? Application.Current?.MainWindow)?.ActualWidth ?? 0;
+                if (ownerWidth > 0) Width = Math.Min(MaxWidth, ownerWidth * 0.45);
+            };
+        }
         if (commandLineHelp)
         {
-            Width = 720;
             MessageScroll.MaxHeight = Math.Max(240, SystemParameters.WorkArea.Height - 200);
             MessageText.FontFamily = new FontFamily("Consolas");
             SaveCommandsButton.Content = T("Save commands");
@@ -22,7 +30,6 @@ public partial class ToolMessageWindow : Window
         }
         if (showDismissOption)
         {
-            Width = 720;
             DismissOptionText.Text = T("Do not show this message again");
             DismissOption.Visibility = Visibility.Visible;
         }

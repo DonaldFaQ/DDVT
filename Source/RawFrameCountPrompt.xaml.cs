@@ -8,6 +8,7 @@ public partial class RawFrameCountPrompt : Window
     public RawFrameCountPrompt()
     {
         InitializeComponent();
+        AdaptiveWindowSizing.InitializeDialog(this);
         YesButton.ToolTip = OptionTooltips.Text("ScanRaw");
         NoButton.ToolTip = OptionTooltips.Text("DialogNo");
         CloseButton.ToolTip = OptionTooltips.Text("DialogNo");

@@ -297,7 +297,11 @@ public partial class MainWindow
             _hybridDonorCancellation?.Cancel();
             SetInputWarning(HybridSourceWarning, null);
         }
-        if (_currentModule == "Hybrid" && (field == InputPath || field == HybridSource)) ResetHybridBatchNoticeTracking();
+        if (_currentModule == "Hybrid" && (field == InputPath || field == HybridSource))
+        {
+            ResetHybridBatchNoticeTracking();
+            InvalidateHybridFolderAssignments();
+        }
 
         if (field == GenScenePath)
         {
@@ -409,7 +413,7 @@ public partial class MainWindow
         if (_currentModule == "Demuxer") WorkflowStatus(-1, T("Choose or drop a file"));
         else
         {
-            AnalysisStagesPanel.Visibility = StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
+            StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
         }
         // Resetting fields suppresses their normal change handlers. Re-evaluate the
         // shared dividers after all associated notices and summaries have been cleared.

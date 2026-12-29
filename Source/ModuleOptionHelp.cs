@@ -66,11 +66,12 @@ internal static class ModuleOptionHelp
                 "Frame sampling and analysis resolution trade detail for speed. Higher sampling intervals can miss cuts, and lower resolution can miss small highlights. Automatic device selection uses CUDA when available and otherwise CPU.")
         ],
         "MediaInfo" => [
-            E("Active Area analysis", "AnalyzeVideoButton"),
-            E("Scenecuts analysis", "SceneCutsButton"),
+            E("Active Area Analysis", "AnalyzeVideoButton"),
+            E("Scene Cut Analysis", "SceneCutsButton"),
             E("Save", "SaveMediaInfoButton"),
             E("Bitrate plot", "BitratePlotButton", "A plot visualizes measurements. Bitrate plots show data rate over time; Dolby Vision plots show RPU luminance levels; HDR10+ plots show dynamic scene metadata."),
             E("Dolby Vision", "DvPlotButton"),
+            E("L5 Plot", "L5PlotButton"),
             E("HDR", "HdrPlotButton"),
             E("HDR10+", "Hdr10PlusPlotButton"),
             E("Scene cuts", "SceneCutsTextButton"),

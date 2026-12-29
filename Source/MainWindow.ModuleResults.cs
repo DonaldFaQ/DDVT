@@ -72,7 +72,7 @@ public partial class MainWindow
             return true;
 
         SetMediaInfoFooterCompleted(true);
-        ReadyBadge.Visibility = RpuProgressBar.Visibility = AnalysisStagesPanel.Visibility = Visibility.Collapsed;
+        ReadyBadge.Visibility = RpuProgressBar.Visibility = Visibility.Collapsed;
         ReadyBadge.Text = RpuProgressText.Text = StatusProgressText.Text = WorkflowInfoText.Text = string.Empty;
         ReadyBadge.ToolTip = null;
         RpuProgressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);

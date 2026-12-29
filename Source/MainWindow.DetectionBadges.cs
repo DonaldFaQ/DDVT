@@ -104,7 +104,6 @@ public partial class MainWindow
         _analysisFooterFinalized = true;
         AnalysisStatusHeaderContent.Visibility = Visibility.Visible;
         AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
-        AnalysisStagesPanel.Visibility = Visibility.Collapsed;
         CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
         ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
         StatusProgressPanel.Visibility = Visibility.Collapsed;

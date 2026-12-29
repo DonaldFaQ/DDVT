@@ -7,6 +7,7 @@ namespace DDVT.Toolset;
 internal static class DdvtSharpBadge
 {
     internal static void ApplyInfo(Border frame) => ApplyInfo(frame, InfoBadgeMetrics.Standard);
+    internal static void ApplyBatchInfo(Border frame) => ApplyInfo(frame, InfoBadgeMetrics.Batch);
 
 internal static void ApplySmallInfo(Border frame)
     {

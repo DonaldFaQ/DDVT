@@ -56,6 +56,12 @@ if (ModuleIconKeys.Contains(key))
         };
         foreach (var (button, key, label) in navigation)
         {
+            if (button == NavOptions)
+            {
+                NavOptionsIconHost.Content = DesignIcon(key, 25);
+                NavOptionsLabel.Text = T(label);
+                continue;
+            }
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
             row.Children.Add(DesignIcon(key, 25));
             row.Children.Add(new TextBlock { Text = T(label), Margin = new Thickness(15,0,0,0), VerticalAlignment = VerticalAlignment.Center });

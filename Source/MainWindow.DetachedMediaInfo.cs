@@ -85,15 +85,11 @@ public partial class MainWindow
         _mediaInfoViewState = new(bounds, WindowState, MinWidth, MinHeight);
         MainBrandHeader.Visibility = MainWorkspace.Visibility = Visibility.Collapsed;
         CompactMediaInfoTitle.Text = T("MediaInfo");
-        CompactVideoLabel.Text = "○  " + T("VIDEO");
-        CompactRpuLabel.Text = "○  " + T("RPU");
-        CompactVideoBadge.Background = CompactRpuBadge.Background = DdvtPalette.Get("ClearSurface");
         CompactRestoreButton.ToolTip = OptionTooltips.Text("CompactRestoreButton");
         CompactMediaInfoView.Visibility = Visibility.Visible;
         SetCompactWindowCorners(true);
         if (_commandLineMediaInfoPending)
         {
-            SetCompactStep(0, false, false);
             CompactAnalysisProgress.IsIndeterminate = true;
             CompactAnalysisStatus.Visibility = Visibility.Visible;
         }
@@ -132,38 +128,13 @@ public partial class MainWindow
     {
         if (_mediaInfoViewState is null || !_commandLineMediaInfoPending ||
             !string.Equals(update.Path, InputPath.Text.Trim(), StringComparison.OrdinalIgnoreCase)) return;
-        if (update.Kind is DDVT.Toolset.Core.Analysis.AnalysisKind.Video or DDVT.Toolset.Core.Analysis.AnalysisKind.Rpu)
-            SetCompactStep(update.Kind == DDVT.Toolset.Core.Analysis.AnalysisKind.Video ? 0 : 1, update.Finished, update.Failed);
-        if (update.Kind == DDVT.Toolset.Core.Analysis.AnalysisKind.Rpu && update.Skipped)
-        {
-            CompactRpuLabel.Text = "○  " + T("RPU");
-            CompactRpuLabel.Foreground = CompactRpuBadge.BorderBrush = DdvtPalette.Get("TextMuted");
-            CompactRpuBadge.Background = DdvtPalette.Get("ClearSurface");
-        }
         if (!update.Finished)
         {
+            CompactAnalysisLabel.Text = AnalysisKindText(update.Kind);
             CompactAnalysisStatus.Visibility = Visibility.Visible;
             CompactAnalysisProgress.IsIndeterminate = update.Progress is null;
             CompactAnalysisProgress.Value = update.Progress ?? 0;
-            if (update.Progress is null)
-            {
-                var label = update.Kind == DDVT.Toolset.Core.Analysis.AnalysisKind.Video ? CompactVideoLabel : CompactRpuLabel;
-                label.Text = "●  " + AnalysisKindText(update.Kind);
-            }
         }
-    }
-
-    private void SetCompactStep(int step, bool finished, bool failed)
-    {
-        var label = step == 0 ? CompactVideoLabel : CompactRpuLabel;
-        var badge = step == 0 ? CompactVideoBadge : CompactRpuBadge;
-        string name = step == 0 ? T("VIDEO") : T("RPU");
-        label.Text = (failed ? "!  " : finished ? "✓  " : "●  ") + name;
-                var key = failed ? "WarningText" : finished ? "SuccessText" : "Accent";
-        label.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, key);
-        badge.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, key);
-        badge.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty,
-            failed ? "WarningBackground" : finished ? "SuccessBackground" : "ActiveStatusBackground");
     }
     private void CompactReportChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {

@@ -22,7 +22,7 @@ internal sealed class SceneCutChoiceWindow : Window
     private SceneCutChoiceWindow()
     {
         Title = T("Scene cuts");
-        Width = 440;
+        AdaptiveWindowSizing.InitializeDialog(this);
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;

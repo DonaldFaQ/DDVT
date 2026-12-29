@@ -125,8 +125,8 @@ public partial class MainWindow
         InputPath.IsEnabled = BrowseButton.IsEnabled = ClearButton.IsEnabled = true;
         RemoveHdr.ToolTip = OptionTooltips.Text("RemoveHdr");
         RemoveDv.ToolTip = OptionTooltips.Text("RemoveDv");
-        if (IsMKVtoMP4) ConfigureWorkflowFooter(T("MKV to MP4"));
-        else ConfigureWorkflowFooter(T("REMOVAL"));
+        if (IsMKVtoMP4) ConfigureWorkflowFooter();
+        else ConfigureWorkflowFooter();
         AfterModuleSwitch(() => { _ = PrepareRemovalAsync(); });
     }
 
@@ -735,10 +735,17 @@ public partial class MainWindow
                     }
                     string target = await workflow.RunAsync(source, requested, path, allowOverwrite, step =>
                     {
-                        fileStage = step == RemoverStep.Filter ? 1 : 2;
+                        fileStage = step switch { RemoverStep.Demux => 0, RemoverStep.Filter or RemoverStep.Prepare => 1, _ => 2 };
+                        if (operation.Module == "Remover")
+                        {
+                            if (_batchRemoval) SetBatchProcessPhase(operation.Module, file, fileStage);
+                            else if (_currentModule == operation.Module) ShowProcessStages(operation.Module, fileStage);
+                        }
                         if (!_batchRemoval) stage = fileStage;
                         string message = step switch
                         {
+                            RemoverStep.Demux => T("Extracting video …"),
+                            RemoverStep.Prepare => T("Processing video …"),
                             RemoverStep.Mux => T("Muxing output …"),
                             RemoverStep.Check => T("Checking outputs …"),
                             _ when action.Hdr && action.Dv => T("Removing HDR10+ and Dolby Vision …"),
@@ -752,6 +759,17 @@ public partial class MainWindow
                         if (!_batchRemoval) ShowDemuxProgress(update);
                         Dispatcher.InvokeAsync(() =>
                         {
+                            if (update.ContainerWriting is bool writing)
+                            {
+                                string message = writing ? T("Muxing output …") : T("Processing video …");
+                                SetRemovalFileStatus(file, message);
+                                if (operation.Module == "Remover")
+                                {
+                                    if (_batchRemoval) SetBatchProcessPhase(operation.Module, file, writing ? 2 : 1);
+                                    else if (_currentModule == operation.Module) ShowProcessStages(operation.Module, writing ? 2 : 1);
+                                }
+                                if (!_batchRemoval) WorkflowStatus(writing ? 2 : 1, message, true);
+                            }
                             if (!_removalBars.TryGetValue(file, out var bar) || bar.Visibility != Visibility.Visible) return;
                             if (update.Reset) { bar.Value = 0; bar.IsIndeterminate = true; }
                             if (update.Percent is int percent) { bar.IsIndeterminate = false; bar.Value = percent; }

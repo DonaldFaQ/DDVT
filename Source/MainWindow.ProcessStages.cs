@@ -36,6 +36,7 @@ public partial class MainWindow
     {
         string module = batchModule ?? _currentModule;
         int currentPhase = 1;
+        if (module == "Remover") return;
         runner.OutputSaving += () => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (token.IsCancellationRequested || _activeOperationCount == 0) return;
@@ -103,13 +104,12 @@ public partial class MainWindow
             ? [T("Demuxing"), T("Processing"), T("Output")] : module switch
         {
             "Demuxer" => [T("Extract"), T("Processing"), T("Saving")],
-            "Remover" => [T("Demuxing"), T("Processing"), T("Muxing")],
+            "Remover" => [T("Demuxing"), T("Removing"), T("Muxing")],
             "MKVtoMP4" => [T("Demuxing"), T("Converting"), T("Muxing")],
             "Generator" => [T("Extract"), T("Generating"), T("Saving")],
             "MediaInfo" => [T("Extract"), T("Processing"), T("Saving")],
             _ => [T("Demuxing"), T("Processing"), T("Muxing")]
         };
-        AnalysisStagesPanel.Visibility = Visibility.Collapsed;
         ProcessStagesPanel.Visibility = Visibility.Visible;
         StatusInformationHeader.Visibility = Visibility.Collapsed;
         var cards = new[] { ProcessStageFirst, ProcessStageSecond, ProcessStageThird };
@@ -140,7 +140,7 @@ public partial class MainWindow
             icons[i].SetResourceReference(TextBlock.ForegroundProperty, brush);
             cards[i].ToolTip = warned ? T("Processing continued after a warning.") + Environment.NewLine + warning : null;
         }
-        if (module == "Generator") UpdateProcessStageWidth();
+        UpdateProcessStageWidth();
     }
 
     private void FinishProcessStages()

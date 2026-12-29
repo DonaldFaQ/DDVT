@@ -41,6 +41,8 @@ Get-Process DDVT-Toolset -ErrorAction SilentlyContinue | Where-Object Path -eq $
     if (!$_.WaitForExit(5000)) { $_.Kill(); $_.WaitForExit() }
 }
 New-Item -ItemType Directory -Force -Path 'dist','dist/languages' | Out-Null
+New-Item -ItemType Directory -Force -Path 'dist/tools' | Out-Null
+Copy-Item -LiteralPath 'tools/changelog.txt' -Destination 'dist/tools/changelog.txt' -Force
 Copy-Item -LiteralPath 'README.md' -Destination 'dist/README.md' -Force
 if ((Get-DdvtSha256 'README.md') -ne (Get-DdvtSha256 'dist/README.md')) { throw 'README copy verification failed' }
 & "$PSScriptRoot/GenerateReadmeText.ps1" -SourceRoot $PSScriptRoot -Destination (Join-Path $PSScriptRoot 'dist/README.txt')

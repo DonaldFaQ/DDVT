@@ -25,9 +25,11 @@ try {
         $changes.Add(@{ Destination = $destination; Backup = $backup })
         [IO.File]::Copy($file.FullName, $destination, $true)
     }
+    [IO.File]::WriteAllText((Join-Path $target '.ddvt-changelog-pending'), [string]$manifest.Version)
     Start-Process -FilePath $exe -WorkingDirectory $target
 } catch {
     $failure = $_.Exception.Message
+    try { [IO.File]::Delete((Join-Path $target '.ddvt-changelog-pending')) } catch { }
     for ($i = $changes.Count - 1; $i -ge 0; $i--) {
         $change = $changes[$i]
         try {

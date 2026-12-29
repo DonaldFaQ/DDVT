@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using DDVT.Toolset.Core.Processes;
 using DDVT.Toolset.Core.Tools;
@@ -10,27 +11,39 @@ internal sealed record HdrAnalysisOptions(int Device = 0, int Metric = 0, double
     int MinimumLength = 12, bool Crop = true, int CropProbes = 7, int Sampling = 1, int Scale = 1);
 
 // Experimental Profile A authoring. Scene boundaries come from HDR-Analyze.
-// RGB statistics are measured from a downsampled PQ decode of the source.
+// RGB statistics are measured from a downsampled, linear-light PQ decode.
 internal static class Hdr10PlusLabGenerator
 {
-    private const int Width = 320, Height = 180, FrameBytes = Width * Height * 6;
+    private const int Width = 320, Height = 180, FrameBytes = Width * Height * 12;
     private static readonly int[] Percentiles = [1, 5, 10, 25, 50, 75, 90, 95, 99];
-    private static readonly int[] PqToTenths = BuildPqTable();
     private sealed record Scene(int Start, int End);
     private sealed record Stats(int[] MaxScl, int Average, int[] Distribution);
 
-    private static int[] BuildPqTable()
+    private static int ToTenths(float linear)
     {
-        var table = new int[65536];
-        const double m1 = 2610.0 / 16384, m2 = 2523.0 / 32;
-        const double c1 = 3424.0 / 4096, c2 = 2413.0 / 128, c3 = 2392.0 / 128;
-        for (int i = 0; i < table.Length; i++)
+        if (!float.IsFinite(linear)) throw new InvalidDataException("Invalid linear HDR sample.");
+        return (int)Math.Round(Math.Clamp((double)linear, 0, 1) * 100000);
+    }
+
+    private static void AccumulateLinear(ReadOnlySpan<byte> buffer, int[] maxima, long[] histogram,
+        ref long sum, ref long pixels)
+    {
+        var samples = MemoryMarshal.Cast<byte, float>(buffer);
+        const int count = Width * Height;
+        var green = samples[..count];
+        var blue = samples.Slice(count, count);
+        var red = samples.Slice(count * 2, count);
+        for (int i = 0; i < count; i++)
         {
-            double p = Math.Pow(i / 65535.0, 1 / m2);
-            double nits = 10000 * Math.Pow(Math.Max(0, p - c1) / (c2 - c3 * p), 1 / m1);
-            table[i] = Math.Clamp((int)Math.Round(nits * 10), 0, 100000);
+            int r = ToTenths(red[i]), g = ToTenths(green[i]), b = ToTenths(blue[i]);
+            maxima[0] = Math.Max(maxima[0], r);
+            maxima[1] = Math.Max(maxima[1], g);
+            maxima[2] = Math.Max(maxima[2], b);
+            int peak = Math.Max(r, Math.Max(g, b));
+            histogram[peak]++;
+            sum += peak;
+            pixels++;
         }
-        return table;
     }
 
     internal static async Task GenerateAsync(string input, string output, string work, ToolLocator tools,
@@ -41,8 +54,10 @@ internal static class Hdr10PlusLabGenerator
             T("Required tool '{0}' was not found in the tools folder.", name));
         string probe = Find("ffprobe.exe"), ffmpeg = Find("ffmpeg.exe"), analyzer = Find("hdr_analyzer_mvp.exe");
         var info = await runner.RunAsync(probe, ["-v","error","-select_streams","v:0","-show_entries",
-            "stream=color_transfer,color_primaries,color_space,width,height","-of","json",input], cancellationToken:token);
+            "stream=color_transfer,color_primaries,color_space,color_range,width,height","-of","json",input], cancellationToken:token);
         if (info.ExitCode != 0) throw new IOException(info.StandardError);
+        int matrixId = 9;
+        string inputRange = "limited";
         using (var probeJson = JsonDocument.Parse(info.StandardOutput))
         {
             var streams = probeJson.RootElement.GetProperty("streams");
@@ -50,6 +65,16 @@ internal static class Hdr10PlusLabGenerator
                 trc.GetString() != "smpte2084" || !streams[0].TryGetProperty("color_primaries", out var prim) ||
                 prim.GetString() != "bt2020")
                 throw new UnsupportedVideoInputException();
+            var stream = streams[0];
+            string matrix = stream.TryGetProperty("color_space", out var cs) ? cs.GetString() ?? "" : "";
+            matrixId = matrix switch
+            {
+                "gbr" => 0, "bt709" => 1, "bt2020nc" => 9, "bt2020c" => 10,
+                "" or "unknown" => 9,
+                _ => throw new InvalidDataException("Unsupported HDR color matrix.")
+            };
+            inputRange = stream.TryGetProperty("color_range", out var range) && range.GetString() == "pc"
+                ? "full" : matrixId == 0 ? "full" : "limited";
         }
         string measurements = Path.Combine(work, "measurements.bin");
         options ??= new();
@@ -61,12 +86,13 @@ internal static class Hdr10PlusLabGenerator
             "--downscale", options.Scale.ToString(CultureInfo.InvariantCulture) };
         if (options.Crop) args.AddRange(["--crop-probes", options.CropProbes.ToString(CultureInfo.InvariantCulture)]);
         else args.Add("--no-crop");
+        int device = options.Device;
         var accelerated = new List<string>(args);
-        if (options.Device != 1) accelerated.AddRange(["--hwaccel", "cuda"]);
-        if (options.Device == 2) accelerated.Add("--require-gpu");
-        var result = await runner.RunAsync(analyzer, accelerated, cancellationToken:token);
-        if (result.ExitCode != 0 && options.Device == 0 && !token.IsCancellationRequested)
-            result = await runner.RunAsync(analyzer, args, cancellationToken:token);
+        if (device != 1) accelerated.AddRange(["--hwaccel", "cuda"]);
+        if (device == 2) accelerated.Add("--require-gpu");
+        var result = await runner.RunAsync(analyzer, accelerated, cancellationToken:token, captureTerminal: true);
+        if (result.ExitCode != 0 && device == 0 && !token.IsCancellationRequested)
+            result = await runner.RunAsync(analyzer, args, cancellationToken:token, captureTerminal: true);
         if (result.ExitCode != 0) throw new IOException(result.StandardError);
         using var sidecar = JsonDocument.Parse(await File.ReadAllTextAsync(measurements + ".l1.json", token));
         var root = sidecar.RootElement;
@@ -85,7 +111,7 @@ internal static class Hdr10PlusLabGenerator
         var start = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string arg in new[] { "-nostdin","-v","error","-i",input,"-map","0:v:0","-an","-sn",
-            "-vf",$"crop={w}:{h}:{x}:{y}:exact=1,scale={Width}:{Height}:flags=neighbor:in_color_matrix=bt2020:in_range=tv:out_range=pc,format=rgb48le",
+            "-vf",$"crop={w}:{h}:{x}:{y}:exact=1," + HdrFrameMeasurements.LinearFilter(matrixId, 9, inputRange, Width, Height),
             "-fps_mode","passthrough","-f","rawvideo","pipe:1" }) start.ArgumentList.Add(arg);
         ToolConsoleLog.Command(start.FileName, start.ArgumentList);
         using var process = Process.Start(start) ?? throw new IOException("FFmpeg could not start.");
@@ -107,15 +133,7 @@ internal static class Hdr10PlusLabGenerator
                 if (first == 0) break;
                 await stream.ReadExactlyAsync(buffer.AsMemory(1), token);
                 if (sceneIndex >= scenes.Length) throw new InvalidDataException(T("Scene alignment could not be verified."));
-                for (int p = 0; p < buffer.Length; p += 6)
-                {
-                    int r = PqToTenths[buffer[p] | buffer[p+1] << 8];
-                    int g = PqToTenths[buffer[p+2] | buffer[p+3] << 8];
-                    int b = PqToTenths[buffer[p+4] | buffer[p+5] << 8];
-                    maxima[0] = Math.Max(maxima[0], r); maxima[1] = Math.Max(maxima[1], g); maxima[2] = Math.Max(maxima[2], b);
-                    int peak = Math.Max(r, Math.Max(g, b));
-                    histogram[peak]++; sum += peak; pixels++;
-                }
+                AccumulateLinear(buffer, maxima, histogram, ref sum, ref pixels);
                 if (frame == scenes[sceneIndex].End)
                 {
                     int[] distribution = new int[Percentiles.Length];

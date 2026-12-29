@@ -21,6 +21,26 @@ internal static class DdvtDisplayScaling
                     Windows.GetValue(window, w => new WindowScale(w));
             }));
 
+    private static bool _enabled = bool.TryParse(
+        DDVT.Toolset.Core.Settings.AppSettings.LoadModule("Options")["AutomaticUiScaling"]?.ToString(), out bool enabled) && enabled;
+
+    private static bool _resizeScaling = !bool.TryParse(
+        DDVT.Toolset.Core.Settings.AppSettings.LoadModule("Options")["ResizeContentScaling"]?.ToString(), out bool resize) || resize;
+
+    internal static void SetResizeScaling(bool enabled)
+    {
+        _resizeScaling = enabled;
+        foreach (Window window in Application.Current.Windows.Cast<Window>().ToArray())
+            if (Windows.TryGetValue(window, out var state)) state.Refresh();
+    }
+
+    internal static void SetEnabled(bool enabled)
+    {
+        _enabled = enabled;
+        foreach (Window window in Application.Current.Windows.Cast<Window>().ToArray())
+            if (Windows.TryGetValue(window, out var state)) state.Refresh();
+    }
+
     internal static double Factor(Window window) =>
         Windows.TryGetValue(window, out var state) ? state.Factor : 1;
 
@@ -31,6 +51,8 @@ internal static class DdvtDisplayScaling
         private readonly DispatcherTimer _timer;
         private HwndSource? _source;
         internal double Factor { get; private set; } = 1;
+        private bool _initialized;
+        private bool _updating;
 
         internal WindowScale(Window window)
         {
@@ -45,11 +67,13 @@ internal static class DdvtDisplayScaling
                 transforms.Children.Add(original);
             transforms.Children.Add(_transform);
             content.LayoutTransform = transforms;
+            window.SizeChanged += WindowSizeChanged;
             _source = PresentationSource.FromVisual(window) as HwndSource;
             _source?.AddHook(MessageHook);
             window.Closed += (_, _) =>
             {
                 _timer.Stop();
+                window.SizeChanged -= WindowSizeChanged;
                 _source?.RemoveHook(MessageHook);
             };
             Update();
@@ -66,8 +90,18 @@ internal static class DdvtDisplayScaling
             return IntPtr.Zero;
         }
 
+        private void WindowSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (_updating || !_initialized || _window.ResizeMode == ResizeMode.NoResize) return;
+            _timer.Stop();
+            _timer.Start();
+        }
+
+        internal void Refresh() => Update();
+
         private void Update()
         {
+            if (_window is AboutWindow) return;
             var handle = new WindowInteropHelper(_window).Handle;
             if (handle == IntPtr.Zero) return;
             var monitor = MonitorFromWindow(handle, 2);
@@ -75,17 +109,31 @@ internal static class DdvtDisplayScaling
             if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return;
             uint dpi = GetDpiForWindow(handle);
             double dpiScale = dpi > 0 ? dpi / 96.0 : 1;
-            double resolutionScale = Math.Min((info.Monitor.Right - info.Monitor.Left) / 2560.0,
-                (info.Monitor.Bottom - info.Monitor.Top) / 1440.0);
-            if (resolutionScale <= 0) return;
-            double next = resolutionScale / dpiScale;
-            if (Math.Abs(next - Factor) < 0.001) return;
-            double ratio = next / Factor;
-            Factor = next;
-            _transform.ScaleX = _transform.ScaleY = next;
-
+            // Work in WPF DIPs so Windows DPI scaling is accounted for once.
             double workWidth = (info.Work.Right - info.Work.Left) / dpiScale;
             double workHeight = (info.Work.Bottom - info.Work.Top) / dpiScale;
+            double screenScale = _enabled ? Math.Clamp(Math.Min(workWidth / 2560.0, workHeight / 1440.0), 0.75, 1.5) : 1;
+            double next = _window is ToolConsoleWindow ? 1 : screenScale;
+            if (_resizeScaling && _window is not DdvtHelpWindow && _window.ResizeMode != ResizeMode.NoResize &&
+                AdaptiveWindowSizing.ReferenceSize(_window) is Size reference &&
+                _window.ActualWidth > 0 && _window.ActualHeight > 0)
+            {
+                double fit = Math.Min(_window.ActualWidth / reference.Width, _window.ActualHeight / reference.Height);
+                next = Math.Clamp(next * fit, 0.55, 1.5);
+            }
+            if (_initialized && Math.Abs(next - Factor) < 0.001 && !AdaptiveWindowSizing.IsManaged(_window)) return;
+            _initialized = true;
+            double ratio = next / Factor;
+            Factor = next;
+            _updating = true;
+            _transform.ScaleX = _transform.ScaleY = next;
+            _updating = false;
+
+            if (AdaptiveWindowSizing.IsManaged(_window))
+            {
+                AdaptiveWindowSizing.FitToWorkArea(_window, workWidth, workHeight, screenScale);
+                return;
+            }
             double width = double.IsFinite(_window.Width) ? _window.Width : _window.ActualWidth;
             double height = double.IsFinite(_window.Height) ? _window.Height : _window.ActualHeight;
             double minWidth = Math.Min(_window.MinWidth * ratio, workWidth);

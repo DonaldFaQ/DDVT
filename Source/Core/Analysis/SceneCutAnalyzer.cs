@@ -29,6 +29,12 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
     public async Task<SceneCutComparison> AnalyzeHdrAsync(string input, VideoAnalysisResult video,
         CancellationToken token, Action<string>? status = null, Action<double?>? progress = null,
         Action<long, long>? onFrame = null)
+        => (await SessionSceneDetectionCache.GetAsync(input, null, "HDR", video, null,
+            async () => await AnalyzeHdrCoreAsync(input, video, token, status, progress, onFrame), token))!;
+
+    private async Task<SceneCutComparison> AnalyzeHdrCoreAsync(string input, VideoAnalysisResult video,
+        CancellationToken token, Action<string>? status, Action<double?>? progress,
+        Action<long, long>? onFrame)
     {
         using var temp = TempArtifactRegistry.BeginOperation();
         string json = Path.Combine(temp.DirectoryPath, "hdr-scenes.json");
@@ -61,6 +67,13 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
     public async Task<SceneCutComparison?> AnalyzeVideosAsync(string target, VideoAnalysisResult targetVideo,
         string donor, VideoAnalysisResult donorVideo, CancellationToken token, Action<string>? status = null,
         Action<double?>? progress = null, Action<long, long>? onFrame = null)
+        => await SessionSceneDetectionCache.GetAsync(target, donor, "video:" + donorVideo.FrameCount + "|" + donorVideo.FrameRate +
+            "|" + donorVideo.SelectedVideoStreamIndex, targetVideo, null,
+            () => AnalyzeVideosCoreAsync(target, targetVideo, donor, donorVideo, token, status, progress, onFrame), token);
+
+    private async Task<SceneCutComparison?> AnalyzeVideosCoreAsync(string target, VideoAnalysisResult targetVideo,
+        string donor, VideoAnalysisResult donorVideo, CancellationToken token, Action<string>? status,
+        Action<double?>? progress, Action<long, long>? onFrame)
     {
         if (targetVideo.IsRawElementaryStream || donorVideo.IsRawElementaryStream ||
             !TryGetFrameRate(targetVideo.FrameRate, out double targetFps) ||
@@ -88,7 +101,19 @@ public sealed class SceneCutAnalyzer(ToolLocator tools, ProcessRunner runner)
 
     public async Task<SceneCutComparison> AnalyzeAsync(string input, VideoAnalysisResult video,
         CancellationToken token, Action<string>? status = null, Action<double?>? progress = null,
-        Func<string, CancellationToken, Task>? provideRpu = null, Action<long, long>? onFrame = null, IReadOnlyList<long>? suppliedCuts = null)
+        Func<string, CancellationToken, Task>? provideRpu = null, Action<long, long>? onFrame = null,
+        IReadOnlyList<long>? suppliedCuts = null, string? metadataSource = null)
+    {
+        // A custom provider without an identity cannot safely share results.
+        if (provideRpu is not null && metadataSource is null)
+            return await AnalyzeCoreAsync(input, video, token, status, progress, provideRpu, onFrame, suppliedCuts);
+        return (await SessionSceneDetectionCache.GetAsync(input, metadataSource, "RPU", video, suppliedCuts,
+            async () => await AnalyzeCoreAsync(input, video, token, status, progress, provideRpu, onFrame, suppliedCuts), token))!;
+    }
+
+    private async Task<SceneCutComparison> AnalyzeCoreAsync(string input, VideoAnalysisResult video,
+        CancellationToken token, Action<string>? status, Action<double?>? progress,
+        Func<string, CancellationToken, Task>? provideRpu, Action<long, long>? onFrame, IReadOnlyList<long>? suppliedCuts)
     {
         if (BluRayPlaylists.IsBluRayInput(input))
             throw new NotSupportedException(T("Scene-cut analysis is unavailable for Blu-ray sources."));

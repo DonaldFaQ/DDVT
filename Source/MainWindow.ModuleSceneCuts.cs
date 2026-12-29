@@ -119,7 +119,7 @@ public partial class MainWindow
     {
         if (!IsInitialized || InjectorSceneCuts is null || HybridSceneCuts is null) return;
         var inputs = GetModuleCutInputs() ?? GetModuleHdrCutInputs();
-        InjectorSceneCuts.Content = HybridSceneCuts.Content = T("Scenecuts analysis");
+        InjectorSceneCuts.Content = HybridSceneCuts.Content = T("Scene Cut Analysis");
         InjectorSceneCuts.Visibility = _currentModule == "Injector" && inputs is not null ? Visibility.Visible : Visibility.Collapsed;
         HybridSceneCuts.Visibility = _currentModule == "Hybrid" && inputs is not null ? Visibility.Visible : Visibility.Collapsed;
         bool running = inputs is not null && _moduleCutJobs.TryGetValue(inputs.Key, out var job) && !job.IsCompleted;
@@ -186,7 +186,7 @@ public partial class MainWindow
         if (visible)
         {
             _sceneCancelButtonOwned = true;
-            CancelOperationButton.Content = "■  " + T("Cancel");
+            CancelOperationButton.Content = "■";
             CancelOperationButton.ToolTip = T("Cancel scene-cut analysis.");
             CancelOperationButton.IsEnabled = !_sceneCutCancellation.Values
                 .Where(item => item.Module == _currentModule).All(item => item.Source.IsCancellationRequested);
@@ -310,7 +310,7 @@ public partial class MainWindow
                                 {
                                     if (!IsCurrentCutInput(inputs)) return;
                                     RpuProgressBar.IsIndeterminate = false;
-                                    RpuProgressBar.Value = Math.Min(99, percent);
+                                    RpuProgressBar.Value = Math.Clamp(percent, 0, 100);
                                     StatusProgressText.Text = $"{RpuProgressBar.Value:0} %";
                                 });
                             return;
@@ -352,7 +352,7 @@ public partial class MainWindow
                 }), provideRpu: inputs.HdrJson ? null : ProvideRpu, onFrame: (frame, total) => Dispatcher.Invoke(() =>
                 {
                     if (IsCurrentCutInput(inputs)) ShowSceneCutFrame(frame, total);
-                }), suppliedCuts: hdrCuts);
+                }), suppliedCuts: hdrCuts, metadataSource: inputs.RpuPath);
             SceneCutTrace.WriteResult(log, comparison, inputs.HdrJson);
             return comparison;
         }
@@ -361,7 +361,6 @@ public partial class MainWindow
         {
             SetMediaInfoFooterCompleted(false);
             WorkflowStatus(2, T("Analyzing Scene cuts …"), true);
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             StatusProgressPanel.Visibility = RpuProgressBar.Visibility = Visibility.Visible;
             RpuProgressBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
             RpuProgressBar.IsIndeterminate = true;
@@ -384,14 +383,14 @@ public partial class MainWindow
             if (IsCurrentCutInput(inputs))
             {
                 RenderModuleResults();
-                SceneCutStatusTitle.Text = "⚠ " + T("Scenecuts analysis") + " · " + T("Error");
+                SceneCutStatusTitle.Text = "⚠ " + T("Scene Cut Analysis") + " · " + T("Error");
                 SetSceneCutBadgeColor(false, error: true);
                 SceneCutStatusPanel.ToolTip = ex.Message;
                 SceneCutStatusPanel.Visibility = Visibility.Visible;
                 SetErrorBadge();
                 ReadyBadge.ToolTip = ex.Message;
                 if (manual) ToolMessageDialog.Show(this, T("Scene-cut analysis failed.\n\nDetails:\n{0}", ex.Message),
-                    T("Scenecuts analysis"), ToolMessageKind.Error);
+                    T("Scene Cut Analysis"), ToolMessageKind.Error);
             }
         }
         finally

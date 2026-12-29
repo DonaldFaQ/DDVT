@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$SourceRoot = $PSScriptRoot,
     [string]$Destination = (Join-Path $PSScriptRoot 'dist/DOWNLOAD.md'),
     [switch]$UpdateSource

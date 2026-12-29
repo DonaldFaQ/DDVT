@@ -73,15 +73,18 @@ public sealed record RemoverSource(MediaFileIdentity File, VideoAnalysisResult V
     }
 }
 
-public enum RemoverStep { Filter, Mux, Check }
+public enum RemoverStep { Demux, Filter, Prepare, Mux, Check }
 
 public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
 {
     public async Task<string> RunAsync(RemoverSource source, Removal requested, string target, bool overwrite,
-        Action<RemoverStep> stage, Action<DemuxProgressUpdate> report, CancellationToken token, Mp4OptionsData? mp4 = null)
+        Action<RemoverStep> stage, Action<DemuxProgressUpdate> report, CancellationToken token, Mp4OptionsData? mp4 = null, bool allowMp4Input = false)
     {
         var action = source.Effective(requested);
-        if (mp4 == null ? !action.Any || source.Rejection() != null : !source.CanConvertMp4 || !target.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) throw new DemuxException(DemuxError.Options);
+        bool sameContainerMp4 = allowMp4Input && Path.GetExtension(source.File.FullPath).Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+            && !source.Video.IsRawElementaryStream && !source.Video.IsEnhancementLayer && !source.Dual && source.Video.VideoCount == "1";
+        if (mp4 == null ? !action.Any || source.Rejection() != null : (!source.CanConvertMp4 && !sameContainerMp4) || !target.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+            throw new DemuxException(DemuxError.Options);
         var input = source.File.FullPath;
 
         if ((!overwrite && File.Exists(target)) || Directory.Exists(target))
@@ -108,7 +111,10 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
         async Task<ProcessResult> Run(string name, params string[] args)
         {
             token.ThrowIfCancellationRequested();
-            return await runner.RunRequiredAsync(Need(name), args, _ => new DemuxException(DemuxError.Output, name), temp, token);
+            var result = await runner.RunAsync(Need(name), args, temp, token,
+                captureTerminal: args.FirstOrDefault() == "remove");
+            if (result.ExitCode != 0) throw new DemuxException(DemuxError.Output, name);
+            return result;
         }
 
         Directory.CreateDirectory(temp);
@@ -118,7 +124,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
             {
                 log.Write("MP4", mp4.ToString());
                 stage(RemoverStep.Mux);
-                if (source.IsProfile7)
+                if (source.IsProfile7 && !sameContainerMp4)
                 {
                     await Profile7Mp4Workflow.CreateAsync(source, mp4, output, temp, tools, runner, report, token);
                     Validate(output);
@@ -132,7 +138,8 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                 args.AddRange(["-i", input]);
                 if (mp4.FakeProfile)
                 {
-                    if (!source.CanFakeProfile) throw new DemuxException(DemuxError.Options);
+                    bool canFakeExistingMp4 = sameContainerMp4 && source.Video.RpuProfile.StartsWith("8", StringComparison.Ordinal);
+                    if (!source.CanFakeProfile && !canFakeExistingMp4) throw new DemuxException(DemuxError.Options);
                     await new ContainerStreamExtractor(tools, runner).ExtractVideoAsync(input, video.StreamLayout?.BaseLayerIndex, stream, token);
                     Validate(stream);
                     string wrapped = Path.Combine(temp, "profile5.mp4");
@@ -186,7 +193,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
             }
             else
             {
-            stage(RemoverStep.Filter);
+            stage(RemoverStep.Demux);
             using (var progress = new DemuxProgress(runner, report))
             {
                 progress.Begin(new DemuxSource(source.File, video, null, 0, source.Hdr), DemuxStep.Bl);
@@ -201,6 +208,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                 if (video.IsRawElementaryStream || (stripDv && video.VideoCount == "1" &&
                     input.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase)))
                 {
+                    stage(RemoverStep.Filter);
                     progress.BeginDirectPass();
                     var pass = await runner.RunAsync(Need(tool), [.. args, input], temp, token, captureTerminal: true);
                     filtered = pass.ExitCode == 0 && new FileInfo(stream) is { Exists: true, Length: > 0 };
@@ -219,13 +227,20 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                     if (extension is ".mkv" or ".mp4")
                     {
                         if (!stripDv && !action.Hdr)
+                        {
+                            progress.BeginContainerPass();
                             await new ContainerStreamExtractor(tools, runner).ExtractVideoAsync(input, index, stream, token);
+                            stage(RemoverStep.Filter);
+                        }
                         else
                         {
                             string native = Path.Combine(temp, "filter-source.hevc");
                             try
                             {
+                                progress.BeginContainerPass();
                                 await new ContainerStreamExtractor(tools, runner).ExtractVideoAsync(input, index, native, token);
+                                stage(RemoverStep.Filter);
+                                progress.BeginDirectPass();
                                 await Run(tool, [.. args, native]);
                             }
                             finally { TempArtifactRegistry.DeleteFile(native); }
@@ -236,6 +251,8 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                         string map = index.HasValue ? $"0:{index}" : "0:V:0";
                         string[] ffmpeg = [.. runner.FfmpegProgressArguments, "-nostdin", "-v", "error", "-i", input,
                             "-map", map, "-c:v", "copy", "-bsf:v", "hevc_mp4toannexb", "-f", "hevc"];
+                        stage(RemoverStep.Filter);
+                        progress.BeginDirectPass();
                         var pass = await runner.RunPipelineAsync(Need("ffmpeg.exe"), [.. ffmpeg, "-"],
                             Need(tool), [.. args, "-"], temp, token);
                         if (pass.Producer.ExitCode != 0 || pass.Consumer.ExitCode != 0)
@@ -246,7 +263,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
             Validate(stream);
             if (!video.IsRawElementaryStream)
             {
-                stage(RemoverStep.Mux);
+                stage(Path.GetExtension(target).Equals(".mp4", StringComparison.OrdinalIgnoreCase) ? RemoverStep.Prepare : RemoverStep.Mux);
                 var fields = video.VideoTracks[source.BaseOrdinal].Fields;
                 string rate = FrameRate(fields.GetValueOrDefault("FrameRate_String") ?? video.FrameRate);
                 if (Path.GetExtension(target).Equals(".mkv", StringComparison.OrdinalIgnoreCase))
@@ -284,7 +301,7 @@ public sealed class RemoverWorkflow(ToolLocator tools, ProcessRunner runner)
                     var fps = rate.Length == 0 ? "" : ":fps=" + rate;
                     mux.AddRange(["-add", "filtered.hevc" + fps + ":name=", input, "-out", output]);
                     using var muxProgress = new DemuxProgress(runner, report);
-                    muxProgress.BeginContainerPass();
+                    muxProgress.BeginContainerPass(trackMp4MuxPasses: true);
                     await Run("mp4box.exe", [.. mux]);
                 }
             }

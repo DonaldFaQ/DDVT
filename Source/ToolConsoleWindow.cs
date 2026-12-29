@@ -18,10 +18,7 @@ internal sealed class ToolConsoleWindow : Window
     internal ToolConsoleWindow()
     {
         Title = T("Tool console");
-        Width = 900;
-        Height = 520;
-        MinWidth = 480;
-        MinHeight = 260;
+        AdaptiveWindowSizing.Initialize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "Bg");
         var layout = new DockPanel { Margin = new Thickness(12) };
@@ -41,7 +38,7 @@ internal sealed class ToolConsoleWindow : Window
             Style = (Style)FindResource("DdvtConsoleOutput"),
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            FontFamily = new FontFamily("Consolas"), FontSize = 13, Padding = new Thickness(8),
+            FontFamily = new FontFamily("Consolas"), FontSize = 14, Padding = new Thickness(8),
             Background = new SolidColorBrush(Color.FromRgb(8, 20, 28)),
             Foreground = new SolidColorBrush(Color.FromRgb(198, 226, 236))
         };

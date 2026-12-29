@@ -186,7 +186,7 @@ internal sealed class L5ReferenceMonitor
             new System.Windows.Data.Binding(nameof(Image.Source)) { Source = _image });
         imageLayer.Children.Add(croppedMargins);
         var screen = new Border { Background = DdvtPalette.Get("LetterboxMatte"),
-            Child = new L5PictureFrame { Aspect = 16.0 / 9, Child = imageLayer },
+            Child = new L5PictureFrame { Aspect = L5PictureFrame.ScreenAspect, Child = imageLayer },
             ClipToBounds = true, Cursor = Cursors.Cross };
         Point? measurementClick = null;
         screen.PreviewMouseLeftButtonDown += (_, e) => measurementClick = e.GetPosition(screen);
@@ -203,6 +203,8 @@ internal sealed class L5ReferenceMonitor
         Grid.SetRow(referenceHint, 1); bezel.Children.Add(referenceHint);
         _indexedPreview.BusyChanged += busy => IndexedBusyChanged?.Invoke(busy);
         _indexedPreview.IndexProgressChanged += value => IndexProgressChanged?.Invoke(value);
+        _nativeScreenshotPreview.BusyChanged += busy => IndexedBusyChanged?.Invoke(busy);
+        _nativeScreenshotPreview.IndexProgressChanged += value => IndexProgressChanged?.Invoke(value);
         Grid.SetRow(_measurementMarker, 1); bezel.Children.Add(_measurementMarker);
         var screenshotButton = _screenshotButton = L5EditorWindow.CreateScreenshotButton();
         screenshotButton.Tag = this;
@@ -249,6 +251,7 @@ internal sealed class L5ReferenceMonitor
         _frame.ToolTip = T("Enter the frame number and press Enter."); _slider.ToolTip = T("Drag the slider to select a frame."); _frame.Width = 90; _frame.Height = 28; _frame.Margin = new Thickness(10, 0, 0, 0);
         _frame.VerticalAlignment = VerticalAlignment.Center;
         _frame.SetResourceReference(FrameworkElement.StyleProperty, "DdvtNumericInput");
+        _frame.FontSize = 14;
         Grid.SetColumn(_frame, 1); Grid.SetRowSpan(_frame, 2);
         _controls.Children.Add(_slider); _controls.Children.Add(_frame);
         var ruler = new FrameRuler(1) { Margin = new Thickness(8, 0, 8, 0), IsHitTestVisible = false };
@@ -523,15 +526,14 @@ internal sealed class L5ReferenceMonitor
         if (_video is null || _source is null) return;
         _render?.Cancel(); var cts = new CancellationTokenSource(); _render = cts;
         var video = _video; string path = _source; long frame = (long)_slider.Value;
+        if (fullQuality) FallbackBusyChanged?.Invoke(true);
         try
         {
             _prefetch?.Cancel();
             var cached = fullQuality ? null : _frames.GetValueOrDefault(frame);
             async Task<System.Windows.Media.Imaging.BitmapSource?> Fallback(CancellationToken token)
             {
-                if (fullQuality) FallbackBusyChanged?.Invoke(true);
-                try { return await ActiveAreaPreviewService.RenderFrameAsync(video, path, frame, fullQuality, token); }
-                finally { if (fullQuality) FallbackBusyChanged?.Invoke(false); }
+                return await ActiveAreaPreviewService.RenderFrameAsync(video, path, frame, fullQuality, token);
             }
             var image = cached ?? await L5IndexedPreview.RenderWithFallbackAsync(
                 t => RenderIndexedAsync(video, path, frame, t, fullQuality, fullQuality), Fallback, cts.Token, ready =>
@@ -561,7 +563,7 @@ internal sealed class L5ReferenceMonitor
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         { System.Diagnostics.Debug.WriteLine(ex); }
-        finally { if (ReferenceEquals(_render, cts)) _render = null; cts.Dispose(); }
+        finally { if (fullQuality) FallbackBusyChanged?.Invoke(false); if (ReferenceEquals(_render, cts)) _render = null; cts.Dispose(); }
     }
     private void StartPrefetch(VideoAnalysisResult video, string path, long center)
     {

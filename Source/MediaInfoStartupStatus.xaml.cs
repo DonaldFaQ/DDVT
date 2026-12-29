@@ -8,6 +8,11 @@ public partial class MediaInfoStartupStatus : Window
     public MediaInfoStartupStatus(string path)
     {
         InitializeComponent();
+        AdaptiveWindowSizing.InitializeDialog(this);
+        SizeToContent = SizeToContent.Manual;
+        Width = MinWidth = MaxWidth = 420;
+        Height = MinHeight = MaxHeight = 160;
+        ResizeMode = ResizeMode.NoResize;
         FileLabel.Text = Path.GetFileName(path);
         void OnProgress(Core.Analysis.AnalysisUpdate update)
         {
@@ -22,9 +27,6 @@ public partial class MediaInfoStartupStatus : Window
         }
         Core.Analysis.AnalysisActivity.Changed += OnProgress;
         Closed += (_, _) => Core.Analysis.AnalysisActivity.Changed -= OnProgress;
-        VideoLabel.Text = "●  " + T("VIDEO");
-        RpuLabel.Text = "○  RPU";
-        VideoLabel.Foreground = DdvtPalette.Get("Accent");
         StatusBadge.Text = "● " + T("Analyzing Video …");
     }
 
@@ -38,15 +40,8 @@ public partial class MediaInfoStartupStatus : Window
         {
             if (!IsVisible || !status.StartsWith("RPU_", StringComparison.Ordinal)) return;
             _rpuStarted = true;
-            VideoLabel.Text = "✓  " + T("VIDEO");
-            VideoLabel.Foreground = DdvtPalette.Get("SuccessText");
-            VideoBadge.Background = DdvtPalette.Get("SuccessBackground");
-            VideoBadge.BorderBrush = DdvtPalette.Get("SuccessBorder");
             bool done = status.EndsWith("|DONE", StringComparison.Ordinal);
             bool failed = status.EndsWith("|FAILED", StringComparison.Ordinal);
-            RpuLabel.Text = (failed ? "!  " : done ? "✓  " : "●  ") + "RPU";
-            RpuLabel.Foreground = DdvtPalette.Get(failed ? "WarningText" : done ? "SuccessText" : "Accent");
-            RpuBadge.Background = DdvtPalette.Get(failed ? "WarningBackground" : done ? "SuccessBackground" : "ActiveStatusBackground");
             AnalysisProgress.IsIndeterminate = !done && !failed;
             AnalysisProgress.Value = done ? 100 : 0;
             if (done || failed) AnalysisProgress.Visibility = Visibility.Collapsed;

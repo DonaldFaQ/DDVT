@@ -45,6 +45,8 @@ function Convert-MarkdownToPlainText([string]$Text) {
 
 $readme = Get-Content -LiteralPath (Join-Path $SourceRoot 'README.md') -Raw -Encoding UTF8
 $changelog = Get-Content -LiteralPath (Join-Path $SourceRoot 'CHANGELOG.md') -Raw -Encoding UTF8
+# The canonical changelog is appended below; omit its copy from the Markdown body.
+$readme = [regex]::Replace($readme, '(?ms)^## Changelog[ \t]*\r?\n.*?(?=^## (?!\d)|\z)', '')
 $body = (Convert-MarkdownToPlainText $readme) + "`n`n" +
     ('=' * 72) + "`nCHANGELOG`n" + ('=' * 72) + "`n`n" +
     (Convert-MarkdownToPlainText $changelog) + "`n"

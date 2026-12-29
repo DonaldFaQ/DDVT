@@ -168,7 +168,7 @@ public partial class MainWindow
         {
             SetInputWarning(InjectorRpuWarning, T("Please select a supported input ({0}).",
                 "Dolby Vision · BIN / HEVC / H265 / XML"));
-            SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ · JSON"));
+            SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ JSON"));
         }
         UpdateMkvToMp4SourceFrame();
     }
@@ -196,7 +196,7 @@ public partial class MainWindow
 
         SetInputWarning(InjectorRpuWarning, T("Please select a supported input ({0}).",
             "Dolby Vision · BIN / HEVC / H265 / XML"));
-        SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ · JSON"));
+        SetInputWarning(InjectorHdrWarning, T("Please select a supported input ({0}).", "HDR10+ JSON"));
         UpdateMkvToMp4SourceFrame();
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() =>
         {

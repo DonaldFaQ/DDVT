@@ -26,6 +26,7 @@ public sealed partial class ProcessRunner
             if (hr < 0)
             {
                 DebugLog?.Write("ConPTY", $"Unavailable (0x{hr:X8})");
+                Trace?.Invoke("ConPTY", $"Unavailable (0x{hr:X8})");
                 return null;
             }
             // Drain on a separate thread even during ClosePseudoConsole, which can flush a last frame.
@@ -79,6 +80,7 @@ public sealed partial class ProcessRunner
         catch (Exception ex) when (!started && ex is Win32Exception or EntryPointNotFoundException or IOException)
         {
             DebugLog?.Write("ConPTY", ex.Message);
+            Trace?.Invoke("ConPTY", ex.ToString());
             return null;
         }
     }
@@ -152,7 +154,8 @@ public sealed partial class ProcessRunner
                 const int pseudoConsoleAttribute = 0x00020016;
                 if (!initialized || !UpdateProcThreadAttribute(list, 0, pseudoConsoleAttribute, console,
                     (nuint)IntPtr.Size, IntPtr.Zero, IntPtr.Zero)) throw new Win32Exception();
-                var startup = new StartupInfoEx { Size = Marshal.SizeOf<StartupInfoEx>(), AttributeList = list };
+                // Prevent redirected parent standard handles from being duplicated into the PTY client.
+                var startup = new StartupInfoEx { Size = Marshal.SizeOf<StartupInfoEx>(), AttributeList = list, Flags = 0x100 };
                 // Only change the private terminal's environment. TERM=dumb and NO_COLOR
                 // independently disable dovi_tool's percentage display.
                 var environment = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()

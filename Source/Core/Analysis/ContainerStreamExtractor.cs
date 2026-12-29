@@ -8,7 +8,11 @@ namespace DDVT.Toolset.Core.Analysis;
 /// <summary>Extracts complete container tracks using the container's native tool.</summary>
 public sealed class ContainerStreamExtractor(ToolLocator tools, ProcessRunner runner)
 {
-    public async Task ExtractVideoAsync(string input, int? streamIndex, string output, CancellationToken token)
+    public Task ExtractVideoAsync(string input, int? streamIndex, string output, CancellationToken token) =>
+        SessionExtractionCache.CopyOrCreateAsync(input, "video:" + (streamIndex?.ToString() ?? "first"), output,
+            (target, ct) => ExtractVideoCoreAsync(input, streamIndex, target, ct), token, large: true);
+
+    private async Task ExtractVideoCoreAsync(string input, int? streamIndex, string output, CancellationToken token)
     {
         string Need(string name) => tools.Find(name)
             ?? throw new FileNotFoundException(T("Required tool '{0}' is missing from the tools folder.", name));

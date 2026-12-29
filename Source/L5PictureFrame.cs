@@ -6,6 +6,8 @@ namespace DDVT.Toolset;
 /// <summary>Arranges a preview within the screen using the source video dimensions.</summary>
 internal sealed class L5PictureFrame : Decorator
 {
+    internal const double ScreenAspect = 16.0 / 9;
+
     internal static Rect Fit(Rect bounds, double aspect)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0 || !double.IsFinite(aspect) || aspect <= 0) return bounds;
@@ -26,6 +28,15 @@ internal sealed class L5PictureFrame : Decorator
 
     protected override Size MeasureOverride(Size constraint)
     {
+        // Measure the child at the same aspect used for arrangement. Measuring
+        // it at the full screen size can give a cropped source a larger desired
+        // size than its eventual slot in WPF.
+        if (double.IsFinite(constraint.Width) && double.IsFinite(constraint.Height))
+        {
+            Rect fitted = Fit(new Rect(constraint), Aspect);
+            Child?.Measure(fitted.Size);
+            return constraint;
+        }
         Child?.Measure(constraint);
         return new Size(double.IsFinite(constraint.Width) ? constraint.Width : Child?.DesiredSize.Width ?? 0,
             double.IsFinite(constraint.Height) ? constraint.Height : Child?.DesiredSize.Height ?? 0);

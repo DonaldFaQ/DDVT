@@ -199,12 +199,14 @@ public partial class MainWindow
         long frames = ProgressFrames(video);
         double duration = video?.DurationSeconds ?? 0;
         int last = -1;
+        int stepGeneration = 0;
         long? lastFrame = null;
         var gate = new object();
         string? frameBadge = null;
         long lastGeneratorDisplay = 0;
         void Display(int percent, long? frame = null, long total = 0)
         {
+            int generation = stepGeneration;
             // Frame output can arrive many times per percent. Avoid flooding the
             // dispatcher while retaining every step change and completion.
             if (module == "Generator" && percent is >= 0 and < 100)
@@ -216,7 +218,8 @@ public partial class MainWindow
             }
             _ = Dispatcher.InvokeAsync(() =>
         {
-            if (_currentModule != module || token.IsCancellationRequested || _activeOperationCount <= 0) return;
+            if (_currentModule != module || token.IsCancellationRequested || _activeOperationCount <= 0 ||
+                generation != Volatile.Read(ref stepGeneration)) return;
             if (frame.HasValue)
             {
                 ShowFfmpegFrame(frame.Value, total);
@@ -236,6 +239,7 @@ public partial class MainWindow
             var source = donor != null && args.Contains(donorPath, StringComparer.OrdinalIgnoreCase) ? donor : video;
             lock (gate)
             {
+                Interlocked.Increment(ref stepGeneration);
                 frames = ProgressFrames(source);
                 duration = source?.DurationSeconds ?? 0;
                 last = -1;
@@ -255,8 +259,17 @@ public partial class MainWindow
                 }
                 var frame = OutputFrame(tool, e.Text);
                 if (frame.HasValue) lastFrame = frame;
-                int percent = ReadToolProgress(tool, e.Text, frames, duration) is double value
-                    ? (int)Math.Min(99, value) : -1;
+                double? reported = ReadToolProgress(tool, e.Text, frames, duration);
+                int percent = reported is double value ? (int)Math.Clamp(value, 0, 100) : -1;
+                // File tools may restart their own progress within a command.
+                // Show the reported value rather than retaining a previous pass's 99%.
+                if (tool is "dovi_tool" or "hdr10plus_tool" && percent >= 0)
+                {
+                    if (percent == last) return;
+                    last = percent;
+                    Display(last);
+                    return;
+                }
                 if (percent <= last && !frame.HasValue) return;
                 last = Math.Max(last, percent);
                 Display(last, tool == "ffmpeg" ? lastFrame : null, tool == "ffmpeg" ? frames : 0);

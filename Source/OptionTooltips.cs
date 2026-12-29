@@ -79,6 +79,7 @@ internal static class OptionTooltips
         ["SaveMediaInfoButton"] = "Save the current MediaInfo report to a text file.",
         ["CompactSaveMediaInfoButton"] = "Save the current MediaInfo report to a text file.",
         ["BitratePlotButton"] = "Analyze video bitrate over time and save a bitrate plot.",
+        ["L5PlotButton"] = "Plot Dolby Vision Level 5 active-area offsets across the RPU.",
         ["DvPlotButton"] = "Export Dolby Vision RPU luminance levels and render a plot.",
         ["HdrPlotButton"] = "Create a plot of available HDR luminance metadata.",
         ["Hdr10PlusPlotButton"] = "Extract HDR10+ dynamic metadata and create a plot from its scene values.",

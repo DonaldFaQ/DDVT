@@ -12,7 +12,7 @@ internal sealed class DdvtHelpWindow : Window
     {
         Owner = owner;
         Title = "DDVT-Toolset — " + T("DDVT help");
-        Width = 1000; Height = 760; MinWidth = 720; MinHeight = 500;
+        AdaptiveWindowSizing.Initialize(this);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SourceInitialized += (_, _) => EnableDarkTitleBar();
         SetResourceReference(BackgroundProperty, "Bg");
@@ -22,8 +22,35 @@ internal sealed class DdvtHelpWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0,10,0,0) };
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Bottom); root.Children.Add(close);
-        var tabs = new TabControl { TabStripPlacement = Dock.Left };
-        tabs.SetResourceReference(StyleProperty, "DdvtHelpTabs");
+        var layout = new Grid();
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var navigation = new ListBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
+        navigation.SetResourceReference(Control.ForegroundProperty, "TextMain");
+        ScrollViewer.SetHorizontalScrollBarVisibility(navigation, ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(navigation, ScrollBarVisibility.Auto);
+        var navItemStyle = new Style(typeof(ListBoxItem));
+        navItemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 7, 10, 7)));
+        navItemStyle.Setters.Add(new Setter(Control.MarginProperty, new Thickness(5)));
+        navItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, Application.Current.FindResource("TextMain")));
+        navItemStyle.Setters.Add(new Setter(CursorProperty, System.Windows.Input.Cursors.Hand));
+        var selected = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
+        selected.Setters.Add(new Setter(Control.BackgroundProperty, Application.Current.FindResource("HoverSurface")));
+        selected.Setters.Add(new Setter(Control.ForegroundProperty, Application.Current.FindResource("HeadingText")));
+        navItemStyle.Triggers.Add(selected);
+        navigation.ItemContainerStyle = navItemStyle;
+        var navFrame = new Border { Child = navigation, Margin = new Thickness(5), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10) };
+        navFrame.SetResourceReference(Border.BackgroundProperty, "Panel");
+        navFrame.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
+        layout.Children.Add(navFrame);
+        var contentHost = new Border { Margin = new Thickness(5), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(10) };
+        contentHost.SetResourceReference(Border.BackgroundProperty, "Bg");
+        contentHost.SetResourceReference(Border.BorderBrushProperty, "AccentDark");
+        Grid.SetColumn(contentHost, 1);
+        layout.Children.Add(contentHost);
+        var pageViews = new List<FrameworkElement>();
+        var pageKeys = new List<string>();
         HelpPage[] pages =
         [
             new HelpPage("Home", "Welcome", "Getting started", [( "Getting started", new[] { "Choose a source video on the welcome page or open a module directly. The shared source remains available when you switch modules." } )]),
@@ -34,7 +61,7 @@ internal sealed class DdvtHelpWindow : Window
             new HelpPage("Remover", "Remover", "Remove metadata", [( "Remove metadata", new[] { "Choose a video or folder and select which Dolby Vision or HDR10+ metadata to remove. Set the destination before starting." } )]),
             new HelpPage("MKVtoMP4", "MKV to MP4", "Convert containers", [( "Convert containers", new[] { "Choose MKV files or a folder, select the output location and start the MP4 conversion. Review the available options before processing." } )]),
             new HelpPage("Generator", "Generator", "Generate metadata", [( "Generate metadata", new[] { "Select a PQ source video and choose the metadata format to generate. Configure the available generation options and set the output destination." } )]),
-            new HelpPage("MediaInfo", "MediaInfo", "Inspect media", [( "Inspect media", new[] { "Select a video to view its media information. Use Active Area and Scenecuts analysis when you need border measurements or scene alignment." } )]),
+            new HelpPage("MediaInfo", "MediaInfo", "Inspect media", [( "Inspect media", new[] { "Select a video to view its media information. Use Active Area and Scene Cut Analysis when you need border measurements or scene alignment." } )]),
             new HelpPage("L5Editor", "L5 Editor", "L5 and scene offset editor", L5EditorHelp.Sections),
             new HelpPage("Glossary", "Glossary", "Technical glossary", []),
             new HelpPage("Options", "Options", "Configure DDVT", [( "Configure DDVT", new[] { "Choose a category to adjust processing, design and Windows integration. The default button restores the original settings after confirmation." } )]),
@@ -45,10 +72,9 @@ internal sealed class DdvtHelpWindow : Window
         {
             if (page.Key == "Glossary")
             {
-                var glossaryTab = new TabItem { Header = T(page.Label), Tag = page.Key,
-                    Content = GlossaryHelp.CreateView(glossaryTerm) };
-                tabs.Items.Add(glossaryTab);
-                if (page.Key == selectedModule) tabs.SelectedItem = glossaryTab;
+                navigation.Items.Add(T(page.Label));
+                pageKeys.Add(page.Key);
+                pageViews.Add(GlossaryHelp.CreateView(glossaryTerm));
                 continue;
             }
             var content = new StackPanel { Margin = new Thickness(10) };
@@ -78,12 +104,18 @@ internal sealed class DdvtHelpWindow : Window
             var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             scroll.SetResourceReference(FrameworkElement.StyleProperty, "DdvtReportScrollViewer");
-            var tab = new TabItem { Header = T(page.Label), Content = scroll, Tag = page.Key };
-            tabs.Items.Add(tab);
-            if (page.Key == selectedModule) tabs.SelectedItem = tab;
+            navigation.Items.Add(T(page.Label));
+            pageKeys.Add(page.Key);
+            pageViews.Add(scroll);
         }
-        if (tabs.SelectedItem is null) tabs.SelectedIndex = 0;
-        root.Children.Add(tabs);
+        navigation.SelectionChanged += (_, _) =>
+        {
+            if (navigation.SelectedIndex >= 0)
+                contentHost.Child = pageViews[navigation.SelectedIndex];
+        };
+        int selectedIndex = pageKeys.IndexOf(selectedModule);
+        navigation.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+        root.Children.Add(layout);
         Content = root;
     }
 
@@ -117,7 +149,7 @@ internal static class HybridPairHelp
             "A source with HDR10+ can also form a valid single-file pair. Processing can convert its HDR10+ metadata to Dolby Vision. The single-file setting in Options controls automatic inclusion." } ),
         ( "3. Move and correct files", new[] { "Drag a video by its row to a compatible slot. A highlighted destination shows where it can be dropped. Drop it on New pair to create a pair, or move it to Unassigned files. The other video stays in its pair. An invalid drop returns the video to its original position.",
             "Use the right-click menu to copy or paste a video into a compatible slot. Unassigned files are ignored during processing." } ),
-        ( "4. Analyze and confirm", new[] { "Active Area analysis measures video borders for all pairs. Scenecuts analysis compares metadata scene changes with the source video to estimate frame delay. Scenecuts is optional; check the warning if it was not confirmed." } ),
+        ( "4. Analyze and confirm", new[] { "Active Area analysis measures video borders for all pairs. Scene Cut Analysis compares metadata scene changes with the source video to estimate frame delay. Scene Cut Analysis is optional; check the warning if it was not confirmed." } ),
         ( "5. Buttons and controls", new[] { "Reset — Restore the automatic assignment.",
             "Trash — Move this video to Unassigned files. It does not delete the file from disk.",
             "Discard invalid pairs — Move videos from invalid pairs to Unassigned files.",

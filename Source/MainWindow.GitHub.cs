@@ -20,7 +20,9 @@ public partial class MainWindow
         _ = CheckToolUpdatesAsync();
         if (SimulateAllUpdateLights)
         {
-            UpdateNotice.Visibility = Visibility.Visible;
+            _simulateDdvtUpdate = true;
+            DdvtUpdateIndicator.ToolTip = T("DDVT update available");
+            DdvtUpdateIndicator.Visibility = Visibility.Visible;
             RefreshOptionsUpdateDots();
             return;
         }
@@ -29,10 +31,17 @@ public partial class MainWindow
         {
             if (!_simulateDdvtUpdate) _ddvtRelease = await DdvtReleaseUpdater.CheckAsync();
             if (!_simulateDdvtUpdate && _ddvtRelease is null) return;
-            UpdateLink.ToolTip = T("Version {0}", _simulateDdvtUpdate ? SimulatedVersion : _ddvtRelease!.Version.ToString());
-            UpdateNotice.Visibility = Visibility.Visible;
-            void ShowNotice() => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,
-                new Action(async () => await ShowDdvtUpdateDialogAsync()));
+            DdvtUpdateIndicator.ToolTip = T("DDVT update available") + " · " +
+                T("Version {0}", _simulateDdvtUpdate ? SimulatedVersion : _ddvtRelease!.Version.ToString());
+            DdvtUpdateIndicator.Visibility = Visibility.Visible;
+            void ShowNotice()
+            {
+                if (!IsDdvtUpdatePromptEnabled()) return;
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
+                {
+                    if (IsDdvtUpdatePromptEnabled()) await ShowDdvtUpdateDialogAsync();
+                }));
+            }
             if (IsLoaded) ShowNotice();
             else Loaded += (_, _) => ShowNotice();
         }
@@ -42,6 +51,8 @@ public partial class MainWindow
         }
     }
 
+    private static bool IsDdvtUpdatePromptEnabled() =>
+        !bool.TryParse(DDVT.Toolset.Core.Settings.AppSettings.LoadModule("Options")["DdvtUpdatePrompt"]?.ToString(), out bool enabled) || enabled;
     private async Task ShowDdvtUpdateDialogAsync()
     {
         if (_ddvtDialogOpen || (!_simulateDdvtUpdate && _ddvtRelease is null)) return;

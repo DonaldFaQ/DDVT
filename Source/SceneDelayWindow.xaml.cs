@@ -13,6 +13,7 @@ public partial class SceneDelayWindow : Window
     public SceneDelayWindow(long? measured, string measurement)
     {
         InitializeComponent();
+        AdaptiveWindowSizing.InitializeDialog(this);
         _measured = measured;
         Title = T("Scene-cut delay");
         Measurement.Text = measurement;

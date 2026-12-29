@@ -57,8 +57,9 @@ public partial class MainWindow : Window
     private sealed record ModuleInfo(string Key, string Title, string Description);
 
     private sealed record MediaInfoFooterSnapshot(
-        Visibility Header, Visibility Detection, Visibility Stages, Visibility Completed,
+        Visibility Header, Visibility Detection, Visibility Completed,
         Visibility Profile5Notice, Visibility ActiveAreaVisual, Visibility ActiveAreaWarning,
+        Visibility AreaStatusVisibility, string AreaStatusText, object? AreaStatusToolTip,
         Visibility ProgressPanel, Visibility ProgressBar, bool ProgressIndeterminate, double ProgressValue,
         Visibility ProgressTextVisibility, string ProgressText, string ProgressCounterText,
         Visibility ReadyBadgeVisibility, string ReadyBadgeText, object? ReadyBadgeToolTip);
@@ -86,6 +87,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeStartButtonTooltips();
+        FitInitialWindowToWorkArea();
         UpdateToolConsoleVisibility();
         InitializeHomeTileLayout();
         _hybridUiReady = true;
@@ -101,7 +104,7 @@ public partial class MainWindow : Window
             string module = _currentModule;
             Dispatcher.BeginInvoke(new Action(() => { if (_currentModule == module) SaveModulePositions(); }));
         }), true);
-        Closing += (_, _) => SaveModulePositions();
+        Closing += (_, _) => { SaveModulePositions(); SaveMainWindowSize(); };
         HomeSourceFileResetButton.Target = HomeSourcePath;
         ModuleSourceFileResetButton.Target = InputPath;
         InitializeAnalysisTabs();
@@ -128,13 +131,15 @@ public partial class MainWindow : Window
                 RefreshOptionsUpdateDots();
                 return;
             }
-            if (ShowStatusCardsPreview()) return;
+
             if (ShowSceneCutPreview()) return;
             await CheckStartupToolsAsync();
             _ = CheckForUpdatesAsync();
         };
 
     }
+
+    private void FitInitialWindowToWorkArea() => AdaptiveWindowSizing.Initialize(this);
 
 
     private static string KeepTileSymbolsTogether(string text) => text.Replace("+", "\u2060+");
@@ -166,7 +171,7 @@ public partial class MainWindow : Window
         ManualArea.Content = T("Set Active Area manually");
         UseDelay.Content = T("Apply frame delay");
         BrowseRpuButton.Content = T("File …");
-        InjectorHdrLabel.Text = T("HDR10+ · JSON");
+        InjectorHdrLabel.Text = T("HDR10+ JSON");
         BrowseHdrButton.Content = T("File …");
         LabelActiveAreaCrop.Content = T("Active Area / Crop");
         LabelFrameDelay.Content = T("Frame Delay");
@@ -200,14 +205,11 @@ public partial class MainWindow : Window
           InjectorCustomJson.ToolTip = T("Select or drop a custom dovi_tool JSON file. Its RPU edits are applied during processing."); ToolTipService.SetShowOnDisabled(InjectorCustomJson, true); InjectorCustomBrowse.Content = "…"; InjectorCustomBrowse.ToolTip = OptionTooltips.Text("InjectorCustomBrowse"); InjectorCustomOrderLabel.Text = T("Custom edit order");
           CustomFirst.Content = T("Before other RPU edits"); CustomLast.Content = T("After other RPU edits");
         LabelEditRPU.Content = T("Edit RPU");
-        VideoStageLabel.Text = T("VIDEO");
-        RpuStageLabel.Text = T("RPU");
-        
         LabelVIDEO.Text = T("VIDEO");
         WelcomeTitle.Text = T("Welcome");
-        UpdateLink.Inlines.Clear();
-        UpdateLink.Inlines.Add(T("DDVT update available"));
-        if (_toolUpdateCount > 0) { ToolUpdateLink.Inlines.Clear(); ToolUpdateLink.Inlines.Add(T("Tool updates: {0}", _toolUpdateCount)); }
+        DdvtUpdateIndicator.ToolTip = T("DDVT update available");
+        System.Windows.Automation.AutomationProperties.SetName(DdvtUpdateIndicator, T("DDVT update available"));
+        RefreshOptionsUpdateDots();
         WelcomeSubtitle.Text = T("A complete toolkit for Dolby Vision, HDR10+ and HDR workflows.");
         HomeSourceLabel.Text = T("Source video");
         HomeSourceHint.Text = T("Select or drop a source video…");
@@ -218,7 +220,7 @@ public partial class MainWindow : Window
         NavHelp.ToolTip = T("Help");
         System.Windows.Automation.AutomationProperties.SetName(NavHelp, T("Help"));
 
-                NavOptions.Content = "⚙   " + T("Options");
+                NavOptionsLabel.Text = T("Options");
         NavLogs.Content = "▤   " + T("Logs");
         NavAbout.Content = "ⓘ   " + T("About");
         TileHybridDesc.Text = KeepTileSymbolsTogether(T("HDR / Dolby Vision processing, delay, FPS and muxing"));
@@ -227,8 +229,8 @@ public partial class MainWindow : Window
         TileGeneratorDesc.Text = KeepTileSymbolsTogether(T("Generate HDR10+ or Dolby Vision metadata from a PQ video."));
         TileRemoverDesc.Text = KeepTileSymbolsTogether(T("Remove Dolby Vision and HDR10+"));
         TileMediaInfoDesc.Text = KeepTileSymbolsTogether(T("Detailed media information and reports"));
-        AnalyzeVideoButton.Content = T("Active Area analysis");
-        SceneCutsButton.Content = T("Scenecuts analysis");
+        AnalyzeVideoButton.Content = T("Active Area Analysis");
+        SceneCutsButton.Content = T("Scene Cut Analysis");
         SaveMediaInfoButton.Content = DdvtActionIcons.Save();
         SaveMediaInfoButton.ToolTip = T("Save MediaInfo");
         CompactSaveMediaInfoButton.Content = DdvtActionIcons.Save();
@@ -236,7 +238,8 @@ public partial class MainWindow : Window
         MediaInfoActionsTitle.Text = T("File and metadata actions");
         UpdateDetachMediaInfoButton();
         BitratePlotButton.Content = T("Video bitrate plot");
-        DvPlotButton.Content = T("Dolby Vision plot");
+        DvPlotButton.Content = T("Dolby Vision L1 Plot");
+        L5PlotButton.Content = T("Dolby Vision L5 Plot");
         HdrPlotButton.Content = T("HDR Plot");
         Hdr10PlusPlotButton.Content = T("HDR10+ Plot");
         SceneCutsTextButton.Content = T("RPU scene cuts text file");
@@ -380,7 +383,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         static double Occupied(FrameworkElement element) => element.ActualHeight + element.Margin.Top + element.Margin.Bottom;
         double available = ModuleScroll.ActualHeight - Occupied(WelcomeTitle) -
             Occupied(WelcomeSubtitle) - Occupied(HomeSourceFrame) - HomePanel.Margin.Top - HomePanel.Margin.Bottom - 2;
-        double height = Math.Clamp(available, 0, 560);
+        double height = Math.Clamp(available, 0, 448);
         if (Math.Abs(HomeTiles.Height - height) > 0.5) HomeTiles.Height = height;
     }
 
@@ -395,6 +398,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void ShowModule(string key)
     {
+        if (UnmountButton is not null) UpdateMountButton();
         if (key is "MediaInfo") { ShowMediaInfo(resetResults: false); return; }
 
         if (!_modules.TryGetValue(key, out var module)) return;
@@ -437,8 +441,7 @@ HomePanel.Visibility = Visibility.Collapsed;
             RemoveHdr10Plus.Visibility = Visibility.Collapsed;
             InputHelp.Visibility = ModuleNote.Visibility = Visibility.Collapsed;
             _beforeWorkflow = CaptureMediaInfoFooter();
-            ConfigureWorkflowFooter(T("RPU"));
-            VideoStageLabel.Text = T("VIDEO"); RpuStageLabel.Text = T("RPU"); 
+            ConfigureWorkflowFooter();
             UpdateInjectorInputMode();
             if (!string.IsNullOrWhiteSpace(InputPath.Text)) { UpdateInjectorOutputPath(); AfterModuleSwitch(ScheduleInjectorAnalysis); }
         }
@@ -463,7 +466,7 @@ HomePanel.Visibility = Visibility.Collapsed;
     {
         ResetBadgeColors();
         SetMediaInfoFooterCompleted(false);
-        AnalysisDetectionStatus.Visibility = AnalysisStagesPanel.Visibility = Visibility.Collapsed;
+        AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
         CompletedLetterboxPanel.Visibility = ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
         DolbyVisionProfile5Notice.Visibility = ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed;
         SceneCutStatusPanel.Visibility = Visibility.Collapsed;
@@ -602,6 +605,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void InputPath_TextChanged(object sender, TextChangedEventArgs e)
     {
+        if (UnmountButton is not null && ModuleSourceFileResetButton is not null) UpdateMountButton();
         if (InvalidBluRayFolderInfo is not null) InvalidBluRayFolderInfo.Visibility = Visibility.Collapsed;
         if (MediaInfoSourceBadges is not null) { MediaInfoSourceBadges.Inlines.Clear(); MediaInfoSourceBadges.Visibility = Visibility.Collapsed; }
         UpdateSourcePathDisplay();
@@ -668,7 +672,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         SetMediaInfoInputBusy(false); AnalysisDetectionStatus.Text = string.Empty; AnalysisDetectionStatus.Visibility = Visibility.Collapsed;
         DolbyVisionProfile5Notice.Text = string.Empty; DolbyVisionProfile5Notice.Visibility = Visibility.Collapsed;
         ActiveAreaVisualPanel.Visibility = ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed; SetMediaInfoFooterCompleted(false);
-        AnalysisStagesPanel.Visibility = StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
+        StatusProgressPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
         RpuProgressBar.Visibility = Visibility.Collapsed;
         if (candidate.Length > 0 && File.Exists(candidate)) _ = RunVideoRpuAnalysisAsync(candidate);
     }
@@ -684,10 +688,12 @@ HomePanel.Visibility = Visibility.Collapsed;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
         {
             string droppedPath = files[0];
+            bool sameFolder = Directory.Exists(droppedPath) && string.Equals(InputPath.Text.Trim(), droppedPath, StringComparison.OrdinalIgnoreCase);
             bool sameMediaInfoFile = _currentModule == "MediaInfo" &&
                 string.Equals(InputPath.Text.Trim(), droppedPath, StringComparison.OrdinalIgnoreCase);
             InputPath.Text = droppedPath;
             if (_currentModule == "Injector") { _outputPathUserEdited = false; UpdateInjectorOutputPath(); }
+            else if (sameFolder && _activeOperationCount == 0 && _currentModule is "Remover" or "MKVtoMP4") _ = PrepareRemovalAsync();
             else if (sameMediaInfoFile && _activeOperationCount == 0)
             {
                 if (BluRayPlaylists.IsSource(droppedPath)) QueueSourceValidation(droppedPath);
@@ -785,7 +791,6 @@ HomePanel.Visibility = Visibility.Collapsed;
             DolbyVisionProfile5Notice.Visibility = Visibility.Collapsed;
             ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
             ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed;
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             ReadyBadge.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = Visibility.Collapsed;
             RpuProgressBar.Value = 0;
@@ -797,12 +802,10 @@ HomePanel.Visibility = Visibility.Collapsed;
         else if (_mediaInfoAnalysisInProgress)
         {
             SetMediaInfoFooterCompleted(false);
-            AnalysisStagesPanel.Visibility = Visibility.Visible;
         }
         else if (_mediaInfoOperationInProgress)
         {
             SetMediaInfoFooterCompleted(false);
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = Visibility.Visible;
             RpuProgressBar.IsIndeterminate = true;
         }
@@ -820,7 +823,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         else
         {
             SetMediaInfoFooterCompleted(false);
-            AnalysisStagesPanel.Visibility = ReadyBadge.Visibility = Visibility.Collapsed;
+            ReadyBadge.Visibility = Visibility.Collapsed;
         }
         HighlightNavigation("MediaInfo");
         UpdateMediaInfoActionAvailability();
@@ -1067,7 +1070,6 @@ HomePanel.Visibility = Visibility.Collapsed;
             ActiveAreaBottomShade.Visibility = Visibility.Collapsed;
             ActiveAreaLeftShade.Visibility = Visibility.Collapsed;
             ActiveAreaRightShade.Visibility = Visibility.Collapsed;
-            AnalysisStagesPanel.Visibility = Visibility.Visible;
             _rpuStageAbsent = false;
             SetAnalysisStages(0);
             RpuProgressBar.Visibility = Visibility.Visible;
@@ -1426,29 +1428,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         }
     }
 
-    private void InsertRawTimingFields(List<string> rows, VideoAnalysisResult analysis)
-    {
-        const int labelWidth = MediaInfoLabelWidth;
-        string Field(string label, string value) => $"{label.PadRight(labelWidth)} : {value}";
-        string frameLabel = T("Frame rate").PadRight(labelWidth) + " :";
-        int frameRateIndex = rows.FindIndex(row => row.StartsWith(frameLabel, StringComparison.OrdinalIgnoreCase));
-        if (frameRateIndex < 0) return;
 
-        string framesLabel = T("Frames").PadRight(labelWidth) + " :";
-        string durationLabel = T("Duration").PadRight(labelWidth) + " :";
-        rows.RemoveAll(row => row.StartsWith(framesLabel, StringComparison.OrdinalIgnoreCase) ||
-                              row.StartsWith(durationLabel, StringComparison.OrdinalIgnoreCase));
-        frameRateIndex = rows.FindIndex(row => row.StartsWith(frameLabel, StringComparison.OrdinalIgnoreCase));
-        if (frameRateIndex < 0) return;
-        rows.Insert(frameRateIndex + 1, Field(T("Frames"), analysis.FrameCount));
-        rows.Insert(frameRateIndex + 2, Field(T("Duration"), analysis.RawStreamDuration));
-    }
-
-    private static void RemoveActiveAreaResultBlock(List<string> rows)
-    {
-        int index = rows.FindIndex(row => row.Trim().Equals(T("Active Area"), StringComparison.OrdinalIgnoreCase));
-        if (index >= 0) rows.RemoveRange(index, rows.Count - index);
-    }
 
     private static string FormatActiveAreaValue(ActiveArea area) => T("Top: {0} px, Bottom: {1} px, Left: {2} px, Right: {3} px", area.Top, area.Bottom, area.Left, area.Right);
 
@@ -1584,6 +1564,8 @@ HomePanel.Visibility = Visibility.Collapsed;
         UpdateMediaInfoActionAvailability(busy);
     }
 
+    private bool _mediaInfoSceneCutsHdr10Plus;
+
     private void UpdateMediaInfoActionAvailability(bool busy = false)
     {
         bool fileReady = !busy && _activeOperationCount == 0 && BluRayIsoMounts.CanAccess(InputPath.Text.Trim());
@@ -1593,6 +1575,13 @@ HomePanel.Visibility = Visibility.Collapsed;
             string.Equals(_mediaInfoAnalysisPath, InputPath.Text.Trim(), StringComparison.OrdinalIgnoreCase);
         bool isDv = analysis is not null &&
             (!string.IsNullOrWhiteSpace(analysis.DolbyVisionProfile) && !analysis.DolbyVisionProfile.Equals("N/A", StringComparison.OrdinalIgnoreCase));
+        if (isDv && BluRayPlaylists.GetSelection(InputPath.Text.Trim())?.VideoOrdinal is int ordinal &&
+            analysis?.StreamLayout is { IsDualLayer: false } layout && ordinal < layout.AllVideoStreams.Count)
+        {
+            int index = layout.AllVideoStreams[ordinal].Index;
+            isDv = analysis.RpuTracks.Any(track => track.StreamIndex == index) ||
+                layout.RpuCandidateIndices.Contains(index);
+        }
         bool hasHdr10Plus = analysis is not null && analysis.HdrFormat.Contains("HDR10+", StringComparison.OrdinalIgnoreCase);
         bool hasHdr10 = analysis is not null &&
             analysis.HasHdr10Base && !hasHdr10Plus;
@@ -1607,9 +1596,13 @@ HomePanel.Visibility = Visibility.Collapsed;
         // HDR10 / HDR10+ and Dolby Vision combinations requested for this module.
         BitratePlotButton.IsEnabled = fileReady && supportedCombination;
         DvPlotButton.IsEnabled = fileReady && (hdr10WithDolbyVision || hdr10PlusWithDolbyVision);
+        L5PlotButton.IsEnabled = DvPlotButton.IsEnabled;
         HdrPlotButton.IsEnabled = fileReady && supportedCombination && analysis?.IsRawElementaryStream == false;
         Hdr10PlusPlotButton.IsEnabled = fileReady && (onlyHdr10Plus || hdr10PlusWithDolbyVision);
-        SceneCutsTextButton.IsEnabled = fileReady && (isDv || analysis?.HasHdr10Plus == true) && !BluRayPlaylists.IsBluRayInput(InputPath.Text.Trim());
+        SceneCutsTextButton.IsEnabled = fileReady && (isDv || analysis?.HasHdr10Plus == true);
+        _mediaInfoSceneCutsHdr10Plus = !isDv && analysis?.HasHdr10Plus == true;
+        SceneCutsTextButton.Content = !_mediaInfoSceneCutsHdr10Plus
+            ? T("RPU scene cuts text file") : T("HDR10+ scene cuts text file");
     }
 
     private async void BitratePlot_Click(object sender, RoutedEventArgs e)
@@ -1624,19 +1617,28 @@ HomePanel.Visibility = Visibility.Collapsed;
     {
         string? output = ShowPlotSaveDialog("_[DV L1 Plot].png");
         if (output is null) return;
-        await RunMediaInfoActionsAsync(T("Creating Dolby Vision plot …"), output,
+        await RunMediaInfoActionsAsync(T("Creating Dolby Vision L1 plot …"), output,
             (operations, file, destination, token) => operations.CreateDolbyVisionPlotAsync(file, destination, token));
     }
 
+    private async void L5Plot_Click(object sender, RoutedEventArgs e)
+    {
+        string? output = ShowPlotSaveDialog("_[DV L5 Plot].png");
+        if (output is null) return;
+        await RunMediaInfoActionAsync(T("Creating Dolby Vision L5 plot …"), output,
+            (operations, file, destination, token) => operations.CreateDolbyVisionL5PlotAsync(file, destination, token));
+    }
     private async void SceneCutsText_Click(object sender, RoutedEventArgs e)
     {
         string input = InputPath.Text.Trim();
-        if (!File.Exists(input)) return;
-        string? output = ShowOutputSaveDialog("_[RPU Scene Cuts].txt", T("Save RPU scene cuts text file as"),
+        if (!BluRayIsoMounts.CanAccess(input)) return;
+        bool hdr10Plus = _mediaInfoSceneCutsHdr10Plus;
+        string? output = ShowOutputSaveDialog(hdr10Plus ? "_[HDR10+ Scene Cuts].txt" : "_[RPU Scene Cuts].txt",
+            hdr10Plus ? T("Save HDR10+ scene cuts as a text file.") : T("Save RPU scene cuts text file as"),
             T("Text files (*.txt)") + "|*.txt|" + T("All files") + " (*.*)" + "|*.*", ".txt");
         if (output is null) return;
         await RunMediaInfoActionAsync(T("Exporting scene cuts …"), output,
-            (operations, file, destination, token) => operations.CreateSceneCutsTextAsync(file, destination, token));
+            (operations, file, destination, token) => operations.CreateSceneCutsTextAsync(file, destination, token, hdr10Plus));
     }
     private async void HdrPlot_Click(object sender, RoutedEventArgs e)
     {
@@ -1662,15 +1664,16 @@ HomePanel.Visibility = Visibility.Collapsed;
     private string? ShowOutputSaveDialog(string suffix, string title, string filter, string extension, Action<bool>? onApproval = null)
     {
         string input = InputPath.Text.Trim();
-        if (!File.Exists(input)) return null;
+        if (!BluRayIsoMounts.CanAccess(input)) return null;
+        string displaySource = BluRayPlaylists.GetSelection(input)?.Source ?? input;
         var dialog = new SaveFileDialog
         {
             Title = title,
             Filter = filter,
             DefaultExt = extension,
             AddExtension = true,
-            InitialDirectory = OutputFolderPreference.GetInitialDirectory(input),
-            FileName = Path.GetFileNameWithoutExtension(input) + suffix,
+            InitialDirectory = OutputFolderPreference.GetInitialDirectory(displaySource),
+            FileName = Path.GetFileNameWithoutExtension(displaySource) + suffix,
             OverwritePrompt = false,
             CheckPathExists = true
         };
@@ -1679,7 +1682,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         var approvedPaths = ConfirmOutputFiles(plotOutputs, input);
         if (approvedPaths is null) return null;
         onApproval?.Invoke(approvedPaths.Contains(dialog.FileName));
-        if (!OutputFolderPreference.RememberSelectedPath(dialog.FileName, input))
+        if (!OutputFolderPreference.RememberSelectedPath(dialog.FileName, displaySource))
             ToolMessageDialog.ShowFolderSaveWarning(this);
         return dialog.FileName;
     }
@@ -1693,10 +1696,14 @@ HomePanel.Visibility = Visibility.Collapsed;
         Func<MediaInfoOperations, string, string, CancellationToken, Task<IReadOnlyList<string>>> action)
     {
         string input = InputPath.Text.Trim();
-        if (_activeOperationCount > 0 || !File.Exists(input)) return;
-        if (!CheckOperationSpace(new[] { outputPath }, input)) return;
+        if (_activeOperationCount > 0 || !BluRayIsoMounts.CanAccess(input)) return;
+
         using var operation = BeginCancelableOperation();
         bool isBitratePlot = progressMessage == T("Creating video bitrate plot …");
+        bool showProcessCards = isBitratePlot || progressMessage == T("Creating Dolby Vision L1 plot …") ||
+            progressMessage == T("Creating Dolby Vision L5 plot …") || progressMessage == T("Creating HDR10+ plot …") ||
+            progressMessage == T("Creating HDR plot …") ||
+            progressMessage == T("Exporting scene cuts …");
         _mediaInfoOperationBadgeText = GetMediaInfoOperationBadge(progressMessage);
         var previousFooter = CaptureMediaInfoFooter();
         AnalysisDebugLog? operationLog = null;
@@ -1713,7 +1720,6 @@ HomePanel.Visibility = Visibility.Collapsed;
             ActiveAreaVisualPanel.Visibility = Visibility.Collapsed;
             ActiveAreaMismatchNotice.Visibility = Visibility.Collapsed;
             SetMediaInfoFooterCompleted(false);
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
             CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
             RpuProgressBar.Visibility = Visibility.Visible;
             StatusProgressPanel.Visibility = Visibility.Visible;
@@ -1724,11 +1730,16 @@ HomePanel.Visibility = Visibility.Collapsed;
         }
         try
         {
+            // Keep a selected ISO mounted for the entire plot operation so the shared eject button remains available.
+            using var plotMount = await Task.Run(() => BluRayIsoMounts.Acquire(input), operation.Token);
+            if (!CheckOperationSpace(new[] { outputPath }, plotMount.Path)) return;
+            if (showProcessCards) UpdateMountButton();
             operationLog = new AnalysisDebugLog(input, "MediaInfo", progressMessage);
             operationLog.Write("Operation started", $"{progressMessage}\nOutput: {outputPath}");
             var processes = new ProcessRunner(operationLog);
             if (!isBitratePlot) TrackToolProgress(processes, _currentVideoAnalysis, operation.Token);
-            else TrackProcessStages(processes, operation.Token);
+            if (isBitratePlot || showProcessCards) TrackProcessStages(processes, operation.Token);
+            if (showProcessCards) ShowProcessStages("MediaInfo", 0);
             var operations = new MediaInfoOperations(new ToolLocator(), processes, ffmpegOutput: message =>
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -1742,7 +1753,7 @@ HomePanel.Visibility = Visibility.Collapsed;
                         if (isBitratePlot) SetMediaInfoProgressBadge(_mediaInfoOperationBadgeText ?? progressMessage);
                     }
                 })));
-            var outputs = await action(operations, input, outputPath, operation.Token);
+            var outputs = await action(operations, plotMount.Path, outputPath, operation.Token);
             string pathList = string.Join(Environment.NewLine, outputs);
             operationLog.Write("Operation finished", pathList);
             SetOperationOutcome(true, operation.Module);
@@ -1764,6 +1775,11 @@ HomePanel.Visibility = Visibility.Collapsed;
         }
         finally
         {
+            if (showProcessCards)
+            {
+                HideProcessStages();
+                UpdateMountButton();
+            }
             _mediaInfoOperationInProgress = false;
             _mediaInfoOperationBadgeText = null;
             SetOperationRunning(false);
@@ -1781,17 +1797,6 @@ HomePanel.Visibility = Visibility.Collapsed;
 
 
 
-    private void UpdateRpuProgressFill()
-    {
-        if (RpuProgressBar.Template?.FindName("ProgressFill", RpuProgressBar) is not Border fill) return;
-        double range = RpuProgressBar.Maximum - RpuProgressBar.Minimum;
-        double fraction = range > 0
-            ? Math.Clamp((RpuProgressBar.Value - RpuProgressBar.Minimum) / range, 0, 1)
-            : 0;
-        double availableWidth = Math.Max(0, RpuProgressBar.ActualWidth -
-            RpuProgressBar.BorderThickness.Left - RpuProgressBar.BorderThickness.Right);
-        fill.Width = availableWidth * fraction;
-    }
 
     private static void AddVideoTrackHeaderFields(List<string> rows, MediaTrackInfo track, int index, VideoAnalysisResult analysis, Func<string, object?, string> field, Action? afterFormat)
     {
@@ -1980,7 +1985,7 @@ HomePanel.Visibility = Visibility.Collapsed;
             if (approved is null) return;
             log = new AnalysisDebugLog(input, "Injector", "Video metadata injection");
             SetOperationRunning(true); started = true; LockInjector(true);
-            ConfigureWorkflowFooter(T("INJECTION"));
+            ConfigureWorkflowFooter();
             WorkflowStatus(1, T("Injector running …"), true);
             var request = new InjectorRequest(input, output, rpu, hdr.Length == 0 ? null : hdr, area, delay, el, xml, CanRemoveInjectorHdr10Plus && RemoveHdr10Plus.IsChecked == true, _injectorDvProfile, _injectorIsP7El && InstallFullEl.IsChecked == true, (ElInjectionMethod)Math.Max(0, ElInjectionMode.SelectedIndex),
                 TargetFps: InjectorChangeFps.IsChecked != true ? null : InjectorFps.SelectedIndex switch { 1 => "24000/1001", 2 => "24", 3 => "25", _ => null },
@@ -1992,12 +1997,13 @@ HomePanel.Visibility = Visibility.Collapsed;
             var runner = new ProcessRunner(log) { CaptureFileToolProgress = true, ReportFfmpegProgress = true };
             TrackOperationBadge(runner, token);
             int phase = 0;
+            int progressStep = 0;
             double displayed = 0;
             long frameTotal = ProgressFrames(_injectorVideo);
             double duration = _injectorVideo?.DurationSeconds ?? 0;
             void ShowProgress(double value)
             {
-                displayed = Math.Max(displayed, Math.Clamp(value, 0, 99));
+                displayed = Math.Clamp(value, 0, 100);
                 RpuProgressBar.Visibility = Visibility.Visible;
                 StatusProgressPanel.Visibility = Visibility.Visible;
                 RpuProgressBar.IsIndeterminate = false;
@@ -2006,9 +2012,19 @@ HomePanel.Visibility = Visibility.Collapsed;
                 StatusProgressText.Text = $"{displayed:0} %";
             }
             ShowProgress(0);
+            runner.StepStarting += _ =>
+            {
+                int step = Interlocked.Increment(ref progressStep);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Volatile.Read(ref progressStep) == step && _currentModule == "Injector" && !token.IsCancellationRequested)
+                        ShowProgress(0);
+                }));
+            };
             runner.OutputReceived += (_, update) =>
             {
                 int currentPhase = Volatile.Read(ref phase);
+                int currentStep = Volatile.Read(ref progressStep);
                 string tool = Path.GetFileNameWithoutExtension(update.ExecutablePath).ToLowerInvariant();
                 if (OutputFrame(tool, update.Text) is long frame)
                     Dispatcher.InvokeAsync(() =>
@@ -2021,16 +2037,17 @@ HomePanel.Visibility = Visibility.Collapsed;
                 if (progress is not double percent) return;
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (Volatile.Read(ref phase) != currentPhase || _currentModule != "Injector" || token.IsCancellationRequested) return;
-                    ShowProgress(currentPhase switch { 0 => percent * .25, 1 => 25 + percent * .5, _ => 75 + percent * .24 });
+                    if (Volatile.Read(ref phase) != currentPhase || Volatile.Read(ref progressStep) != currentStep ||
+                        _currentModule != "Injector" || token.IsCancellationRequested) return;
+                    ShowProgress(percent);
                 }));
             };
             var result = await new InjectorWorkflow(tools, runner).RunAsync(request, token, () =>
             {
-                Dispatcher.Invoke(() => { Volatile.Write(ref phase, 2); WorkflowStatus(2, T("Muxing output …"), true); ShowProgress(75); });
+                Dispatcher.Invoke(() => { Volatile.Write(ref phase, 2); WorkflowStatus(2, T("Muxing output …"), true); ShowProgress(0); });
             }, overwriteApproved: approved.Contains(Path.GetFullPath(output)),
-            metadataStarted: () => Dispatcher.Invoke(() => { Volatile.Write(ref phase, 1); SetMediaInfoProgressBadge(T("Injecting metadata …")); ShowProgress(25); }),
-            copyProgress: percent => Dispatcher.Invoke(() => ShowProgress(75 + percent * .24)));
+            metadataStarted: () => Dispatcher.Invoke(() => { Volatile.Write(ref phase, 1); SetMediaInfoProgressBadge(T("Injecting metadata …")); ShowProgress(0); }),
+            copyProgress: percent => Dispatcher.Invoke(() => ShowProgress(percent)));
             RpuProgressBar.IsIndeterminate = false;
             RpuProgressBar.Value = 100;
             StatusProgressText.Text = "100 %";
@@ -2049,34 +2066,7 @@ HomePanel.Visibility = Visibility.Collapsed;
     }
     private void SetAnalysisStages(int activeStage, bool completed = false, int? failedStage = null, bool waiting = false, bool rpuAbsent = false)
     {
-        if (_currentModule == "Hybrid" && HybridBatchView.Visibility == Visibility.Visible)
-        {
-            AnalysisStagesPanel.Visibility = Visibility.Collapsed;
-            return;
-        }
-        if (rpuAbsent) RpuStageLabel.Text = T("RPU not present");
-        else if (RpuStageLabel.Text == T("RPU not present")) RpuStageLabel.Text = T("RPU");
-        AnalysisStagesPanel.Visibility = Visibility.Visible;
-        var stages = new[]
-        {
-            (Card: VideoStageCard, Icon: VideoStageIcon, Label: VideoStageLabel),
-            (Card: RpuStageCard, Icon: RpuStageIcon, Label: RpuStageLabel),
-        };
-        for (int i = 0; i < stages.Length; i++)
-        {
-            var (card, icon, label) = stages[i];
-            bool failed = failedStage == i;
-            bool absent = i == 1 && rpuAbsent;
-            bool done = !failed && !absent && (completed || i < activeStage);
-            bool active = !waiting && !completed && !failed && !absent && i == activeStage;
-            card.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, failed ? "WarningBorder" : done ? "SuccessBorder" : active ? "BadgeWorkingBorder" : "BadgeIdleBorder");
-            card.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, failed ? "WarningBackground" : done ? "SuccessBackground" : active ? "ActiveStatusBackground" : "InactiveStatusBackground");
-            icon.Text = failed ? "!" : done ? "✓" : active ? "●" : "○";
-            icon.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, failed ? "WarningText" : done ? "SuccessText" : active ? "BadgeWorkingText" : "BadgeIdleText");
-            label.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, failed ? "WarningText" : done ? "SuccessText" : active ? "BadgeWorkingText" : "BadgeIdleText");
-        }
         if (!completed && activeStage >= 0) _activeAnalysisStage = activeStage;
-        if (_analysisDisplayOwned) ApplyAnalysisStageLayout();
     }
 
     private void UpdateRpuProgress(string line)
@@ -2136,7 +2126,6 @@ HomePanel.Visibility = Visibility.Collapsed;
 
         AnalysisStatusHeaderContent.Visibility = completed && _currentModule is not ("Hybrid" or "Injector" or "Generator")
             ? Visibility.Collapsed : Visibility.Visible;
-        AnalysisStagesPanel.Visibility = completed ? Visibility.Collapsed : Visibility.Visible;
         CompletedLetterboxPanel.Visibility = completed && CanShowLetterbox ? Visibility.Visible : Visibility.Collapsed;
         RpuProgressText.Visibility = Visibility.Collapsed;
         StatusProgressPanel.Visibility = completed ? Visibility.Collapsed : Visibility.Visible;
@@ -2145,11 +2134,11 @@ HomePanel.Visibility = Visibility.Collapsed;
     private MediaInfoFooterSnapshot CaptureMediaInfoFooter() => new(
         AnalysisStatusHeaderContent.Visibility,
         AnalysisDetectionStatus.Visibility,
-        AnalysisStagesPanel.Visibility,
         CompletedLetterboxPanel.Visibility,
         DolbyVisionProfile5Notice.Visibility,
         ActiveAreaVisualPanel.Visibility,
         ActiveAreaMismatchNotice.Visibility,
+        ActiveAreaStatusBadge.Visibility, ActiveAreaStatusBadgeText.Text, ActiveAreaStatusBadge.ToolTip,
         StatusProgressPanel.Visibility,
         RpuProgressBar.Visibility,
         RpuProgressBar.IsIndeterminate,
@@ -2165,11 +2154,13 @@ HomePanel.Visibility = Visibility.Collapsed;
     {
         AnalysisStatusHeaderContent.Visibility = state.Header;
         AnalysisDetectionStatus.Visibility = _currentModule == "Generator" ? Visibility.Collapsed : state.Detection;
-        AnalysisStagesPanel.Visibility = state.Stages;
         CompletedLetterboxPanel.Visibility = CanShowLetterbox ? state.Completed : Visibility.Collapsed;
         DolbyVisionProfile5Notice.Visibility = state.Profile5Notice;
         ActiveAreaVisualPanel.Visibility = CanShowLetterbox ? state.ActiveAreaVisual : Visibility.Collapsed;
         ActiveAreaMismatchNotice.Visibility = state.ActiveAreaWarning;
+        ActiveAreaStatusBadge.Visibility = state.AreaStatusVisibility;
+        ActiveAreaStatusBadgeText.Text = state.AreaStatusText;
+        ActiveAreaStatusBadge.ToolTip = state.AreaStatusToolTip;
         StatusProgressPanel.Visibility = state.ProgressPanel;
         RpuProgressBar.Visibility = state.ProgressBar;
         RpuProgressBar.IsIndeterminate = state.ProgressIndeterminate;
@@ -2227,7 +2218,7 @@ HomePanel.Visibility = Visibility.Collapsed;
         if (progressMessage == T("Creating video bitrate plot …"))
             return T("Analyzing Bitrate …");
         if (progressMessage == T("Exporting scene cuts …")) return T("Analyzing Scene cuts …");
-        if (progressMessage == T("Creating Dolby Vision plot …"))
+        if (progressMessage == T("Creating Dolby Vision L1 plot …"))
             return T("Analyzing Dolby Vision …");
         if (progressMessage == T("Creating HDR10+ plot …"))
             return progressMessage;
@@ -2254,29 +2245,16 @@ HomePanel.Visibility = Visibility.Collapsed;
         double cancelWidth = CancelOperationButton.Visibility == Visibility.Visible ? CancelOperationButton.ActualWidth + 10 : 0;
         if (double.IsFinite(StatusRightBadges.MaxWidth))
             ReadyBadge.MaxWidth = Math.Max(0, StatusRightBadges.MaxWidth - cancelWidth - 40);
-        UpdateProcessStageWidth();
+
     }
+
+    private void StatusFooterGrid_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateProcessStageWidth();
 
     private void UpdateProcessStageWidth()
     {
-        if (ProcessStagesViewbox is null || StatusFooterGrid is null || StatusRightBadges is null) return;
-        if (_processStageModule == "Generator")
-        {
-            // Keep the generator cards at a stable, text-sized width. The changing
-            // status badge on the right must not stretch the three cards.
-            var labels = new[] { ProcessStageFirstText, ProcessStageSecondText, ProcessStageThirdText };
-            double textWidth = 0;
-            foreach (var label in labels)
-            {
-                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                textWidth = Math.Max(textWidth, label.DesiredSize.Width);
-            }
-            double naturalWidth = 3 * (textWidth + 60) + 40;
-            double available = Math.Max(0, StatusFooterGrid.ActualWidth - StatusRightBadges.ActualWidth - 10);
-            ProcessStagesViewbox.Width = Math.Min(naturalWidth, available);
-            return;
-        }
-        ProcessStagesViewbox.Width = Math.Max(0, StatusFooterGrid.ActualWidth - StatusRightBadges.ActualWidth - 10);
+        if (ProcessStagesViewbox is null || StatusFooterGrid is null) return;
+        double consoleSpace = ToolConsoleButton?.Visibility == Visibility.Visible ? 50 : 0;
+        ProcessStagesViewbox.Width = Math.Max(0, StatusFooterGrid.ActualWidth - 10 - consoleSpace);
     }
 
     private void RpuEditPanelSetBusy(bool busy)
@@ -2435,7 +2413,6 @@ HomePanel.Visibility = Visibility.Collapsed;
         ActiveAreaBottomShade.Visibility = Visibility.Collapsed;
         ActiveAreaLeftShade.Visibility = Visibility.Collapsed;
         ActiveAreaRightShade.Visibility = Visibility.Collapsed;
-        AnalysisStagesPanel.Visibility = Visibility.Collapsed;
         CompletedLetterboxPanel.Visibility = Visibility.Collapsed;
         AnalysisStatusHeaderContent.Visibility = Visibility.Visible;
         StatusProgressPanel.Visibility = Visibility.Collapsed;
@@ -2455,6 +2432,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void ClearStatusInformation()
     {
+        ActiveAreaStatusBadge.Visibility = Visibility.Collapsed;
         WorkflowInfoText.Text = GlobalStatus.Text = ModuleStatus.Text = string.Empty;
         WorkflowInfoText.Visibility = GlobalStatus.Visibility = ModuleStatus.Visibility = Visibility.Collapsed;
         AnalysisDetectionStatus.Inlines.Clear();
@@ -2464,6 +2442,7 @@ HomePanel.Visibility = Visibility.Collapsed;
     }
     private void BeginStatusOperation()
     {
+        StatusLeftWarningBadges.Visibility = StatusLeftInfoBadges.Visibility = Visibility.Collapsed;
         _finishedStatusModule = null;
         ResetProcessStages(_currentModule);
         _statusOperationVersion++;
@@ -2481,6 +2460,7 @@ HomePanel.Visibility = Visibility.Collapsed;
 
     private void EndStatusOperation()
     {
+        StatusLeftWarningBadges.Visibility = StatusLeftInfoBadges.Visibility = Visibility.Visible;
         QueueIdleBadge();
         var restore = _restoreIdleStatus;
         string? module = _idleStatusModule, input = _idleStatusInput;

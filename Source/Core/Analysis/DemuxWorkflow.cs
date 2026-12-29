@@ -116,15 +116,53 @@ public sealed class DemuxWorkflow(ToolLocator tools, ProcessRunner runner)
         string? extractedEnhancement = null;
         async Task ProcessBl(string tool, List<string> args)
         {
+            var slots = Enumerable.Range(1, args.Count - 1)
+                .Where(i => args[i - 1] is "-o" or "-e" or "-b").ToArray();
+            if (!ProcessingSettings.TempCacheEnabled || slots.Length == 0)
+            {
+                await ProcessBlCore(tool, args);
+                return;
+            }
+            string variant = "layer:" + tool + ":" + string.Join("|", args.Where((_, i) => !slots.Contains(i)))
+                + ":" + (layout?.BaseLayerIndex.ToString() ?? "default");
+            async Task Produce(int slot, string target, CancellationToken ct)
+            {
+                var rewritten = new List<string>(args);
+                var siblings = new Dictionary<int, string>();
+                foreach (int index in slots)
+                {
+                    if (index == slot) rewritten[index] = target;
+                    else
+                    {
+                        string sibling = Path.Combine(Path.GetDirectoryName(target)!, "layer-" + Guid.NewGuid().ToString("N") + Path.GetExtension(args[index]));
+                        rewritten[index] = sibling;
+                        siblings[index] = sibling;
+                    }
+                }
+                try
+                {
+                    ct.ThrowIfCancellationRequested();
+                    await ProcessBlCore(tool, rewritten);
+                    foreach (var sibling in siblings)
+                        await SessionExtractionCache.CopyOrCreateAsync(input, variant + ":" + sibling.Key, args[sibling.Key],
+                            (cached, _) => { File.Move(sibling.Value, cached, true); return Task.CompletedTask; }, ct);
+                }
+                finally { foreach (string sibling in siblings.Values) TempArtifactRegistry.DeleteFile(sibling); }
+            }
+            foreach (int slot in slots)
+                await SessionExtractionCache.CopyOrCreateAsync(input, variant + ":" + slot, args[slot],
+                    (target, ct) => Produce(slot, target, ct), token, large: tool == "dovi_tool.exe" || args.Contains("remove"));
+        }
+
+        async Task ProcessBlCore(string tool, List<string> args)
+        {
             token.ThrowIfCancellationRequested();
             if (directMkv && extractedBase == null && tool == "dovi_tool.exe")
             {
                 progress?.BeginDirectPass();
                 var pass = await runner.RunAsync(Need(tool), [.. args, input], temp, token,
                     captureTerminal: progress != null);
-                var outputs = args.Where(a => Path.IsPathFullyQualified(a) &&
-                    Path.GetFullPath(a).StartsWith(Path.GetFullPath(temp) + Path.DirectorySeparatorChar,
-                        StringComparison.OrdinalIgnoreCase)).ToArray();
+                var outputs = Enumerable.Range(1, args.Count - 1).Where(i => args[i - 1] is "-o" or "-e" or "-b").Select(i => args[i]).ToArray();
                 if (pass.ExitCode == 0 && outputs.Length > 0 &&
                     outputs.All(p => new FileInfo(p) is { Exists: true, Length: > 0 })) return;
                 token.ThrowIfCancellationRequested();
